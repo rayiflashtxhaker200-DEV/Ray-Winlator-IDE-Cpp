@@ -5,13 +5,13 @@
 <h1 align="center">Ray Winlator IDE C++</h1>
 
 <p align="center">
-  <strong>Beta 0.0.1</strong><br>
+  <strong>Beta 0.0.2</strong><br>
   IDE C++ para Android basada en Winlator, con compilacion Windows, ejecucion grafica y consola.
 </p>
 
 <p align="center">
-  <a href="https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.1-beta">
-    <img src="https://img.shields.io/badge/version-Beta%200.0.1-orange" alt="Version">
+  <a href="https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.2-beta">
+    <img src="https://img.shields.io/badge/version-Beta%200.0.2-orange" alt="Version">
   </a>
   <img src="https://img.shields.io/badge/platform-Android%20ARM64-blue" alt="Platform">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
@@ -46,7 +46,7 @@ El proyecto incluye:
 Descarga la ultima compilacion beta desde:
 
 - [GitHub Releases](https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases)
-- [Prerelease Beta 0.0.1](https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.1-beta)
+- [Prerelease Beta 0.0.2](https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.2-beta)
 
 ---
 
@@ -281,9 +281,9 @@ Puedes usar la plantilla disponible en GitHub Issues.
 
 ## Version Beta
 
-**Ray Winlator IDE C++ Beta 0.0.1**
+**Ray Winlator IDE C++ Beta 0.0.2**
 
-Esta etiqueta representa la primera beta publica del proyecto. Las mejoras futuras pueden incluir mayor compatibilidad con bibliotecas C++, depuracion, administracion avanzada de proyectos y mejoras en el rendimiento grafico.
+Esta beta actualiza el flujo grafico de Run y mejora la compatibilidad de Raylib con VirGL. La compatibilidad con otras bibliotecas y configuraciones graficas puede variar segun el dispositivo y el contenedor.
 
 ---
 
