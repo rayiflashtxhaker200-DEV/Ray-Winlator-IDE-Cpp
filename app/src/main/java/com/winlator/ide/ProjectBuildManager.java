@@ -11,6 +11,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import com.winlator.core.FileUtils;
+
 public final class ProjectBuildManager {
     private final File editorDirectory;
     private final String windowsEditorDirectory;
@@ -33,6 +35,7 @@ public final class ProjectBuildManager {
         if (!internalDirectory.isDirectory() && !internalDirectory.mkdirs()) {
             throw new IOException("Unable to create project build directory");
         }
+        copyOpenGlRuntime(projectRoot, buildDirectory);
 
         ArrayList<File> sources = collectSources(project);
         if (sources.isEmpty()) throw new IOException("No C or C++ source files were found in this project");
@@ -90,6 +93,13 @@ public final class ProjectBuildManager {
             && isSourceFile(activeFile) ? activeFile : entryPoint;
         writeCommandFiles(projectRoot, editorRoot, entryForLog, runMode, entryPoint);
         return new File(projectRoot, "build/app.exe");
+    }
+
+    private void copyOpenGlRuntime(File projectRoot, File buildDirectory) throws IOException {
+        File source = new File(projectRoot, "opengl32.dll");
+        if (source.isFile() && !FileUtils.copy(source, new File(buildDirectory, "opengl32.dll"))) {
+            throw new IOException("Unable to copy project opengl32.dll beside the executable");
+        }
     }
 
     public void prepareCommand(IdeProject project, File activeFile, String runMode) throws IOException {
@@ -179,6 +189,7 @@ public final class ProjectBuildManager {
     private void writeRunProgramScript(String windowsProjectDirectory) throws IOException {
         String root = windowsEditorDirectory;
         String script = "@echo off\r\n" +
+            "echo started>\"" + root + "\\run_started.txt\"\r\n" +
             "cd /d \"" + windowsProjectDirectory + "\"\r\n" +
             "if exist \"" + root + "\\run_finished.txt\" del /q \"" + root + "\\run_finished.txt\"\r\n" +
             "if exist \"" + root + "\\run_exit_code.txt\" del /q \"" + root + "\\run_exit_code.txt\"\r\n" +

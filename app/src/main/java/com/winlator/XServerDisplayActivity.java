@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -85,6 +86,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
+    private static final String TAG = "XServerDisplayActivity";
     private XServerView xServerView;
     private InputControlsView inputControlsView;
     private TouchpadView touchpadView;
@@ -364,6 +366,23 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         else AppUtils.restartApplication(this);
     }
 
+    private void writeRunGuestStatus(String status) {
+        String completionFilePath = getIntent().getStringExtra(EditorActivity.EXTRA_RUN_COMPLETION_FILE);
+        if (completionFilePath == null) return;
+
+        File completionFile = new File(completionFilePath);
+        File parent = completionFile.getParentFile();
+        if (parent == null) return;
+        String runMode = getIntent().getStringExtra(EditorActivity.EXTRA_RUN_MODE);
+        String runCommand = getIntent().getStringExtra(EditorActivity.EXTRA_RUN_COMMAND);
+        String details = status +
+            (runMode != null ? "requested_mode="+runMode+"\n" : "") +
+            (runCommand != null ? "requested_command="+runCommand+"\n" : "");
+        if (!FileUtils.writeString(new File(parent, "run_guest_status.txt"), details)) {
+            Log.e(TAG, "Unable to write guest run status");
+        }
+    }
+
     private void monitorEditorRunCompletion() {
         String completionFilePath = getIntent().getStringExtra(EditorActivity.EXTRA_RUN_COMPLETION_FILE);
         if (completionFilePath == null || completionFilePath.isEmpty()) return;
@@ -456,6 +475,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             String wineExecutable = wineInfo.getExecutable(this, wow64Mode);
             String guestExecutable = runCommand != null && cliMode ? wineExecutable+" "+runCommand :
                 wineExecutable+" explorer /desktop=shell,"+xServer.screenInfo+" "+(runCommand != null ? runCommand : getWineStartCommand());
+            Log.i(TAG, "Starting guest command ("+(cliMode ? "direct" : "Explorer")+"): "+guestExecutable);
+            writeRunGuestStatus("starting\nmode="+(cliMode ? "direct" : "Explorer")+"\ncommand="+guestExecutable+"\n");
             guestProgramLauncherComponent.setWoW64Mode(wow64Mode);
             guestProgramLauncherComponent.setGuestExecutable(guestExecutable);
 
@@ -490,7 +511,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
 
         guestProgramLauncherComponent.setEnvVars(envVars);
-        guestProgramLauncherComponent.setTerminationCallback((status) -> exit());
+        guestProgramLauncherComponent.setTerminationCallback((status) -> {
+            Log.i(TAG, "Guest process exited with status "+status);
+            writeRunGuestStatus("terminated\nexit_status="+status+"\n");
+            exit();
+        });
         environment.addComponent(guestProgramLauncherComponent);
 
         if (isGenerateWineprefix()) generateWineprefix();

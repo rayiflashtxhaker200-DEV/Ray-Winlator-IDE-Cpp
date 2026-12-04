@@ -161,11 +161,9 @@ public class EditorActivity extends AppCompatActivity {
     private boolean imageFsInstallInProgress;
     private boolean runAfterImageFsInstall;
     private boolean containerCreationInProgress;
-    private boolean pendingGraphicalRun;
     private boolean pendingBuildOnly;
     private boolean loadingProjectSettings;
     private int outputTab;
-    private int pendingGraphicalContainerId;
     private int fontSize;
     private TextMateColorScheme textMateColorScheme;
 
@@ -912,7 +910,6 @@ public class EditorActivity extends AppCompatActivity {
         if (editorDirectory != null) {
             updateActivePath();
             refreshBuildOutputOnResume();
-            handlePendingGraphicalRun();
         }
     }
 
@@ -1427,7 +1424,8 @@ public class EditorActivity extends AppCompatActivity {
             "if exist \"compile_log.txt\" del /q \"compile_log.txt\"\r\n" +
             "if exist \"run_log.txt\" del /q \"run_log.txt\"\r\n" +
             "if exist \"run_exit_code.txt\" del /q \"run_exit_code.txt\"\r\n" +
-            "if exist \"run_diagnostics.txt\" del /q \"run_diagnostics.txt\"\r\n" +
+            "if exist \"run_started.txt\" del /q \"run_started.txt\"\r\n" +
+            "if exist \"run_finished.txt\" del /q \"run_finished.txt\"\r\n" +
             "echo [Winlator IDE] Working dir: " + WINDOWS_EDITOR_DIRECTORY + ">\"compile_log.txt\"\r\n" +
             "echo [Winlator IDE] Raw arg1: \"%~1\">>\"compile_log.txt\"\r\n" +
             "echo [Winlator IDE] Raw arg2: \"%~2\">>\"compile_log.txt\"\r\n" +
@@ -1474,8 +1472,9 @@ public class EditorActivity extends AppCompatActivity {
             "echo [BUILD SUCCEEDED]>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
             "set \"BUILD_RESULT=0\"\r\n" +
             "if /I \"%RUN_MODE%\"==\"build-only\" goto finish\r\n" +
+            "echo started>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_started.txt\"\r\n" +
             "if /I \"%RUN_MODE%\"==\"cli\" goto run_cli\r\n" +
-            "\"build\\app.exe\"\r\n" +
+            "\"build\\app.exe\" > \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\" 2>&1\r\n" +
             "goto report_exit\r\n" +
             "\r\n" +
             ":run_cli\r\n" +
@@ -1519,6 +1518,7 @@ public class EditorActivity extends AppCompatActivity {
             "goto finish\r\n" +
             "\r\n" +
             ":finish\r\n" +
+            "if exist \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_started.txt\" echo done>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_finished.txt\"\r\n" +
             "if defined PROJECT_PUSHED popd\r\n" +
             "exit /b %BUILD_RESULT%\r\n";
         writeText(new File(workspaceDir, "build_and_run.bat"), script);
@@ -1659,9 +1659,9 @@ public class EditorActivity extends AppCompatActivity {
         try {
             ensureBuildScript(editorDirectory);
             boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
-            boolean buildBeforeGraphicalRun = nativeBuild && graphicalMode && !pendingBuildOnly;
-            String runMode = pendingBuildOnly || buildBeforeGraphicalRun
-                ? RUN_MODE_BUILD_ONLY : graphicalMode ? "gui" : RUN_MODE_CLI;
+            String runMode = pendingBuildOnly ? RUN_MODE_BUILD_ONLY
+                : nativeBuild ? (graphicalMode ? "gui" : RUN_MODE_CLI)
+                : graphicalMode ? "gui" : RUN_MODE_CLI;
             if (nativeBuild) projectBuildManager.prepare(activeProject, activeFile, runMode);
             else projectBuildManager.prepareCommand(activeProject, activeFile, runMode);
             if (!nativeBuild && !scriptFile) {
@@ -1679,76 +1679,30 @@ public class EditorActivity extends AppCompatActivity {
             pendingBuildOnly = false;
             return;
         }
+        boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
+        if (nativeBuild && graphicalMode && !pendingBuildOnly) writeGraphicsDiagnostics(container);
+
         Intent intent = new Intent(this, XServerDisplayActivity.class);
         intent.putExtra("container_id", container.id);
-        boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
         intent.putExtra(EXTRA_RUN_COMMAND, "cmd.exe /c " + WINDOWS_EDITOR_DIRECTORY + "\\ide_run.bat");
-        if (pendingBuildOnly || nativeBuild && graphicalMode || !graphicalMode) {
+        if (pendingBuildOnly || !graphicalMode) {
             intent.putExtra(EXTRA_RUN_MODE, RUN_MODE_CLI);
         }
-        if (nativeBuild && graphicalMode && !pendingBuildOnly) {
-            pendingGraphicalRun = true;
-            pendingGraphicalContainerId = container.id;
+        if (nativeBuild && !pendingBuildOnly) {
+            intent.putExtra(EXTRA_RUN_COMPLETION_FILE,
+                new File(editorDirectory, "run_finished.txt").getAbsolutePath());
         }
-        startActivity(intent);
-    }
-
-    private void handlePendingGraphicalRun() {
-        if (!pendingGraphicalRun) return;
-        pendingGraphicalRun = false;
-
-        try {
-            File statusFile = new File(editorDirectory, "compile_status.txt");
-            if (statusFile.isFile() && "SUCCESS".equalsIgnoreCase(readText(statusFile).trim())) {
-                launchCompiledProgram(pendingGraphicalContainerId);
-            }
-            else if (hasCompilationErrors() || hasCompilerOutput()) {
-                pendingBuildOnly = false;
-                selectOutputTab(0);
-                outputTextView.setTextColor(getColor(R.color.ide_status_error));
-            }
-            else {
-                pendingBuildOnly = false;
-                selectOutputTab(0);
-                outputTextView.setText(R.string.editor_build_did_not_finish);
-                outputTextView.setTextColor(getColor(R.color.ide_status_error));
-            }
-        }
-        catch (IOException e) {
-            selectOutputTab(0);
-            outputTextView.setText(getString(R.string.editor_file_read_failed) + ": " + e.getMessage());
-            outputTextView.setTextColor(getColor(R.color.ide_status_error));
-        }
-    }
-
-    private void launchCompiledProgram(int containerId) {
-        Container container = new ContainerManager(this).getContainerById(containerId);
-        if (container == null) {
-            selectOutputTab(0);
-            outputTextView.setText(R.string.editor_container_creation_failed);
-            outputTextView.setTextColor(getColor(R.color.ide_status_error));
-            return;
-        }
-
-        writeGraphicsDiagnostics(container);
-        Intent intent = new Intent(this, XServerDisplayActivity.class);
-        intent.putExtra("container_id", container.id);
-        intent.putExtra(EXTRA_RUN_COMMAND,
-            "cmd.exe /c " + WINDOWS_EDITOR_DIRECTORY + "\\run_program.bat");
-        intent.putExtra(EXTRA_RUN_COMPLETION_FILE,
-            new File(editorDirectory, "run_finished.txt").getAbsolutePath());
         startActivity(intent);
     }
 
     private void writeGraphicsDiagnostics(Container container) {
-        File localOpenGl = new File(editorDirectory, "opengl32.dll");
-        File localRaylib = new File(editorDirectory, "raylib.dll");
+        File projectDirectory = projectRoot != null ? projectRoot : editorDirectory;
+        File localOpenGl = new File(new File(projectDirectory, "build"), "opengl32.dll");
         String diagnostics = "Graphics driver: " + container.getGraphicsDriver() + "\n" +
             "Box64 preset: " + container.getBox64Preset() + "\n" +
-            "Local opengl32.dll: " + (localOpenGl.isFile() ? "present (possible Wine OpenGL override)" : "not found") + "\n" +
-            "Local raylib.dll: " + (localRaylib.isFile() ? "present" : "not found") + "\n" +
-            "GLFW 65544 checks: verify the container's OpenGL initialization; test Box64 Compatibility or Intermediate; " +
-            "if a local opengl32.dll is present, compare with it temporarily removed. No DLL or container setting was changed.\n";
+            "Executable-local opengl32.dll: " + (localOpenGl.isFile() ? "present" : "not found") + "\n" +
+            "Raylib linkage: static library (raylib.dll is not required)\n" +
+            "Run mode: graphical process in Explorer desktop\n";
         try {
             writeText(new File(editorDirectory, "run_diagnostics.txt"), diagnostics);
         }
@@ -1757,13 +1711,6 @@ public class EditorActivity extends AppCompatActivity {
                 getString(R.string.editor_diagnostics_write_failed) + ": " + e.getMessage(),
                 Toast.LENGTH_LONG).show();
         }
-    }
-
-    private boolean hasCompilerOutput() {
-        File compileLog = new File(editorDirectory, "compile_log.txt");
-        File legacyCompileErrors = new File(editorDirectory, "compile_errors.txt");
-        return (compileLog.isFile() && compileLog.length() > 0) ||
-            (legacyCompileErrors.isFile() && legacyCompileErrors.length() > 0);
     }
 
     private void updateActivePath() {
@@ -1796,7 +1743,8 @@ public class EditorActivity extends AppCompatActivity {
     private boolean clearPreviousBuildOutput() {
         String[] artifactNames = {
             "compile_errors.txt", "compile_status.txt", "compile_log.txt",
-            "run_log.txt", "run_exit_code.txt", "run_finished.txt", "run_diagnostics.txt"
+            "run_log.txt", "run_exit_code.txt", "run_finished.txt", "run_started.txt",
+            "run_guest_status.txt", "run_diagnostics.txt"
         };
         for (String artifactName : artifactNames) {
             File artifact = new File(editorDirectory, artifactName);

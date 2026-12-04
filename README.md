@@ -96,7 +96,7 @@ int main() {
 
 ### Raylib
 
-Preparado para proyectos graficos basados en Raylib. Configura las bibliotecas y los archivos necesarios segun tu proyecto.
+Preparado para proyectos graficos basados en Raylib. Configura las bibliotecas y los archivos necesarios segun tu proyecto. Si varias fuentes definen `main()`, desactiva **Compilar todos los `.cpp`** y selecciona una sola fuente de entrada.
 
 ### Win32 GUI
 
@@ -147,6 +147,33 @@ El IDE recopila los archivos `.c`, `.cpp`, `.cc` y `.cxx` del proyecto y utiliza
 Los archivos objeto temporales se guardan dentro de `build/.winlator/`.
 
 Los errores del compilador se muestran en el panel de salida y pueden vincularse directamente con el archivo y la linea correspondientes.
+
+---
+
+## Ejecucion grafica y diagnosticos
+
+En modo grafico, el IDE compila y ejecuta el programa dentro de la misma sesion XServer, usando el escritorio de Explorer del contenedor. La sesion permanece abierta mientras el programa invitado siga ejecutandose; al terminar, el IDE vuelve al editor.
+
+Para un proyecto Raylib, selecciona el tipo **Raylib**, el modo **Grafico** y configura el punto de entrada, las bibliotecas y las banderas del linker que requiera tu distribucion de Raylib. Por ejemplo, un proyecto con `libraylib.a` en la carpeta raiz puede necesitar:
+
+```text
+-L. -lraylib -lopengl32 -lgdi32 -lwinmm
+```
+
+Los registros se guardan en `Descargas/WinlatorIDE/`:
+
+| Archivo | Contenido |
+|---|---|
+| `compile_status.txt` | Estado de compilacion: `SUCCESS` o `FAILED` |
+| `compile_log.txt` | Salida del compilador y del linker |
+| `run_started.txt` | Indica que el script inicio el programa |
+| `run_finished.txt` | Indica que el script termino la ejecucion |
+| `run_log.txt` | Salida estandar y errores del programa |
+| `run_exit_code.txt` | Codigo de salida del programa |
+| `run_guest_status.txt` | Comando invitado iniciado y estado de terminacion |
+| `run_diagnostics.txt` | Driver grafico, preset Box64 y detalles del modo grafico |
+
+Cada nueva ejecucion limpia los registros anteriores. Si la compilacion termina correctamente pero la ventana no aparece o se cierra, revisa estos archivos antes de volver a pulsar **Run**; el driver grafico y el preset Box64 del contenedor pueden afectar la compatibilidad.
 
 ---
 
