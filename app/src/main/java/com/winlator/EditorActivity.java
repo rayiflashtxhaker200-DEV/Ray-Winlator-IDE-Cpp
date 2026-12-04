@@ -90,6 +90,7 @@ public class EditorActivity extends AppCompatActivity {
     public static final String EXTRA_RUN_COMMAND = "run_command";
     public static final String EXTRA_RUN_MODE = "run_mode";
     public static final String EXTRA_RUN_COMPLETION_FILE = "run_completion_file";
+    public static final String EXTRA_RAYLIB_GRAPHICS = "raylib_graphics";
     public static final String RUN_MODE_CLI = "cli";
     public static final String RUN_MODE_BUILD_ONLY = "build-only";
 
@@ -1685,6 +1686,10 @@ public class EditorActivity extends AppCompatActivity {
         Intent intent = new Intent(this, XServerDisplayActivity.class);
         intent.putExtra("container_id", container.id);
         intent.putExtra(EXTRA_RUN_COMMAND, "cmd.exe /c " + WINDOWS_EDITOR_DIRECTORY + "\\ide_run.bat");
+        if (nativeBuild && graphicalMode && activeProject != null &&
+            IdeProject.TYPE_RAYLIB.equals(activeProject.getProjectType())) {
+            intent.putExtra(EXTRA_RAYLIB_GRAPHICS, true);
+        }
         if (pendingBuildOnly || !graphicalMode) {
             intent.putExtra(EXTRA_RUN_MODE, RUN_MODE_CLI);
         }
@@ -1702,6 +1707,11 @@ public class EditorActivity extends AppCompatActivity {
             "Box64 preset: " + container.getBox64Preset() + "\n" +
             "Executable-local opengl32.dll: " + (localOpenGl.isFile() ? "present" : "not found") + "\n" +
             "Raylib linkage: static library (raylib.dll is not required)\n" +
+            "Raylib OpenGL context: " +
+                (activeProject != null &&
+                    IdeProject.TYPE_RAYLIB.equals(activeProject.getProjectType()) &&
+                    container.getGraphicsDriver().equals("virgl")
+                    ? "OpenGL 3.3 default (container override has priority)" : "container default") + "\n" +
             "Run mode: graphical process in Explorer desktop\n";
         try {
             writeText(new File(editorDirectory, "run_diagnostics.txt"), diagnostics);

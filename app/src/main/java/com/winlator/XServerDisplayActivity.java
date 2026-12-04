@@ -460,6 +460,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         boolean enableWineDebug = preferences.getBoolean("enable_wine_debug", false);
         String wineDebugChannels = preferences.getString("wine_debug_channels", SettingsFragment.DEFAULT_WINE_DEBUG_CHANNELS);
         envVars.put("WINEDEBUG", enableWineDebug && !wineDebugChannels.isEmpty() ? "+"+wineDebugChannels.replace(",", ",+") : "-all");
+        if (graphicsDriver.equals("virgl") &&
+            getIntent().getBooleanExtra(EditorActivity.EXTRA_RAYLIB_GRAPHICS, false)) {
+            envVars.put("MESA_GL_VERSION_OVERRIDE", "3.3");
+        }
 
         String rootPath = imageFs.getRootDir().getPath();
         FileUtils.clear(imageFs.getTmpDir());

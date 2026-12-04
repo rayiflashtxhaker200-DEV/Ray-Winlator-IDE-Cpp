@@ -160,6 +160,8 @@ Para un proyecto Raylib, selecciona el tipo **Raylib**, el modo **Grafico** y co
 -L. -lraylib -lopengl32 -lgdi32 -lwinmm
 ```
 
+Cuando se ejecuta Raylib con el driver VirGL, el IDE solicita a Mesa un contexto OpenGL 3.3. Si el contenedor define `MESA_GL_VERSION_OVERRIDE`, ese valor personalizado tiene prioridad.
+
 Los registros se guardan en `Descargas/WinlatorIDE/`:
 
 | Archivo | Contenido |
@@ -171,7 +173,7 @@ Los registros se guardan en `Descargas/WinlatorIDE/`:
 | `run_log.txt` | Salida estandar y errores del programa |
 | `run_exit_code.txt` | Codigo de salida del programa |
 | `run_guest_status.txt` | Comando invitado iniciado y estado de terminacion |
-| `run_diagnostics.txt` | Driver grafico, preset Box64 y detalles del modo grafico |
+| `run_diagnostics.txt` | Driver grafico, preset Box64 y detalles del contexto OpenGL |
 
 Cada nueva ejecucion limpia los registros anteriores. Si la compilacion termina correctamente pero la ventana no aparece o se cierra, revisa estos archivos antes de volver a pulsar **Run**; el driver grafico y el preset Box64 del contenedor pueden afectar la compatibilidad.
 
