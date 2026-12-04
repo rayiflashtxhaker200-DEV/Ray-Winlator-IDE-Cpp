@@ -1,46 +1,265 @@
 <p align="center">
-	<img src="logo.png" width="376" height="128" alt="Winlator Logo" />
+  <img src="logo.png" width="376" height="128" alt="Ray Winlator IDE C++">
 </p>
 
-# Ray Winlator IDE C++ — Beta 0.0.1
+<h1 align="center">Ray Winlator IDE C++</h1>
 
-Ray Winlator IDE C++ is an Android IDE and runtime based on Winlator for running Windows (x86_64) applications with Wine and Box86/Box64.
+<p align="center">
+  <strong>Beta 0.0.1</strong><br>
+  IDE C++ para Android basada en Winlator, con compilacion Windows, ejecucion grafica y consola.
+</p>
 
-# Installation
+<p align="center">
+  <a href="https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.1-beta">
+    <img src="https://img.shields.io/badge/version-Beta%200.0.1-orange" alt="Version">
+  </a>
+  <img src="https://img.shields.io/badge/platform-Android%20ARM64-blue" alt="Platform">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
+  <img src="https://img.shields.io/badge/C++17-supported-purple" alt="C++17">
+</p>
 
-1. Download and install the APK (Winlator_10.1.apk) from [GitHub Releases](https://github.com/brunodev85/winlator/releases)
-2. Launch the app and wait for the installation process to finish
+---
 
-----
+## Que es Ray Winlator IDE C++?
 
-[![Play on Youtube](https://img.youtube.com/vi/ETYDgKz4jBQ/3.jpg)](https://www.youtube.com/watch?v=ETYDgKz4jBQ)
-[![Play on Youtube](https://img.youtube.com/vi/9E4wnKf2OsI/2.jpg)](https://www.youtube.com/watch?v=9E4wnKf2OsI)
-[![Play on Youtube](https://img.youtube.com/vi/czEn4uT3Ja8/2.jpg)](https://www.youtube.com/watch?v=czEn4uT3Ja8)
-[![Play on Youtube](https://img.youtube.com/vi/eD36nxfT_Z0/2.jpg)](https://www.youtube.com/watch?v=eD36nxfT_Z0)
+**Ray Winlator IDE C++** convierte tu dispositivo Android en un entorno para crear y probar aplicaciones C y C++ para Windows, utilizando el entorno de Wine y Winlator integrado en la aplicacion.
 
-----
+El proyecto incluye:
 
-# Useful Tips
+- Editor de codigo con resaltado de sintaxis.
+- Creacion, apertura e importacion de proyectos.
+- Explorador de archivos del proyecto.
+- Archivos abiertos mediante pestañas.
+- Compilador TDM-GCC 9.2.0 integrado.
+- Configuracion de punto de entrada, include dirs y banderas de compilacion.
+- Ejecucion de aplicaciones de consola y aplicaciones graficas.
+- Registro de salida y deteccion de errores del compilador.
+- Compatibilidad con proyectos Consola, Raylib y Win32 GUI.
+- Administracion de contenedores Winlator para ejecutar el ejecutable generado.
 
-- If you are experiencing performance issues, try changing the Box64 preset to `Performance` in Container Settings -> Advanced Tab.
-- For applications that use .NET Framework, try installing `Wine Mono` found in Start Menu -> System Tools -> Installers.
-- If some older games don't open, try adding the environment variable `MESA_EXTENSION_MAX_YEAR=2003` in Container Settings -> Environment Variables.
-- Try running the games using the shortcut on the Winlator home screen, there you can define individual settings for each game.
-- To display low resolution games correctly, try to enabling the `Force Fullscreen` option in the shortcut settings.
-- To improve stability in games that uses Unity Engine, try changing the Box64 preset to `Stability` or in the shortcut settings add the exec argument `-force-gfx-direct`.
+> Esta es una version beta. Algunas funciones pueden cambiar y ciertas aplicaciones o bibliotecas pueden no funcionar segun el hardware, el controlador grafico o la configuracion del contenedor.
 
-# Information
+---
 
-This project has been in constant development since version 1.0, the current app source code is up to version 7.1, I do not update this repository frequently precisely to avoid unofficial releases before the official releases of Winlator.
+## Descarga
 
-# Credits and Third-party apps
-- GLIBC Patches by [Termux Pacman](https://github.com/termux-pacman/glibc-packages)
-- Wine ([winehq.org](https://www.winehq.org/))
-- Box86/Box64 by [ptitseb](https://github.com/ptitSeb)
-- Mesa (Turnip/Zink/VirGL) ([mesa3d.org](https://www.mesa3d.org))
-- DXVK ([github.com/doitsujin/dxvk](https://github.com/doitsujin/dxvk))
-- VKD3D ([gitlab.winehq.org/wine/vkd3d](https://gitlab.winehq.org/wine/vkd3d))
-- CNC DDraw ([github.com/FunkyFr3sh/cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw))
+Descarga la ultima compilacion beta desde:
 
-Special thanks to all the developers involved in these projects.<br>
-Thank you to all the people who believe in this project.
+- [GitHub Releases](https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases)
+- [Prerelease Beta 0.0.1](https://github.com/rayiflashtxhaker200-DEV/Ray-Winlator-IDE-Cpp/releases/tag/v0.0.1-beta)
+
+---
+
+## Requisitos
+
+- Android con arquitectura **ARM64 (`arm64-v8a`)**.
+- Android 8.0 o superior: nivel API 26.
+- Almacenamiento disponible para instalar el compilador y el sistema Wine.
+- Permiso de almacenamiento para crear proyectos en `Descargas/WinlatorIDE`.
+- Recomendado: dispositivo con buena memoria disponible y acceso a un controlador grafico compatible.
+
+El APK esta definido con `applicationId: com.winlator.ide`.
+
+---
+
+## Primer uso
+
+1. Instala el APK.
+2. Abre Ray Winlator IDE C++.
+3. Concede el permiso de almacenamiento cuando se solicite.
+4. Espera a que se prepare el sistema Winlator.
+5. Espera a que se instale el compilador TDM-GCC.
+6. Crea un proyecto nuevo o importa una carpeta o archivo ZIP.
+7. Edita el archivo `src/main.cpp`.
+8. Guarda los cambios.
+9. Selecciona el contenedor y el modo de ejecucion.
+10. Pulsa **Compilar y ejecutar**.
+
+Los programas compilados se generan como `build/app.exe`.
+
+---
+
+## Tipos de proyecto
+
+### Consola
+
+Ideal para programas clasicos de C/C++ que utilizan entrada y salida por terminal.
+
+```cpp
+#include <iostream>
+
+int main() {
+    std::cout << "Hola desde Ray Winlator IDE C++!\n";
+    return 0;
+}
+```
+
+### Raylib
+
+Preparado para proyectos graficos basados en Raylib. Configura las bibliotecas y los archivos necesarios segun tu proyecto.
+
+### Win32 GUI
+
+Permite configurar aplicaciones Windows con interfaz grafica y ejecucion GUI.
+
+---
+
+## Configuracion del proyecto
+
+Cada proyecto puede configurarse desde el panel lateral mediante `project.json`.
+
+| Opcion | Funcion |
+|---|---|
+| Nombre | Nombre visible del proyecto |
+| Tipo | Consola, Raylib o Win32 GUI |
+| Punto de entrada | Archivo C++ que inicia la construccion |
+| Archivos include | Directorios adicionales para archivos de encabezado |
+| Compilar todos los `.cpp` | Compila automaticamente todas las fuentes del proyecto |
+| Flags del compilador | Ejemplo: `-std=c++17 -O2` |
+| Flags del linker | Bibliotecas, rutas o opciones adicionales |
+| Modo de ejecucion | Consola o interfaz grafica |
+
+Ejemplo de `project.json`:
+
+```json
+{
+  "name": "MiProyecto",
+  "entryPoint": "src/main.cpp",
+  "compileAllCpp": true,
+  "includeDirs": ["include"],
+  "compilerFlags": "-std=c++17 -O2",
+  "linkerFlags": "",
+  "projectType": "console",
+  "runMode": "cli"
+}
+```
+
+---
+
+## Compilacion
+
+El IDE recopila los archivos `.c`, `.cpp`, `.cc` y `.cxx` del proyecto y utiliza:
+
+- `gcc.exe` para archivos C.
+- `g++.exe` para archivos C++.
+- TDM-GCC instalado en `Descargas/WinlatorIDE/compiler/TDM-GCC-64`.
+
+Los archivos objeto temporales se guardan dentro de `build/.winlator/`.
+
+Los errores del compilador se muestran en el panel de salida y pueden vincularse directamente con el archivo y la linea correspondientes.
+
+---
+
+## Herramientas incluidas
+
+La base de Ray Winlator IDE C++ utiliza:
+
+- [Winlator](https://github.com/brunodev85/winlator)
+- [Wine](https://www.winehq.org/)
+- [Box86/Box64](https://github.com/ptitSeb/box86)
+- [Mesa](https://www.mesa3d.org/)
+- [DXVK](https://github.com/doitsujin/dxvk)
+- [VKD3D](https://gitlab.winehq.org/vkd3d/vkd3d)
+- [CNC DDraw](https://github.com/FunkyFr3sh/cnc-ddraw)
+- [TDM-GCC](https://jmeubank.github.io/tdm-gcc/)
+- [Sora Editor](https://github.com/Rosemoe/sora-editor)
+
+---
+
+## Consejos de rendimiento y graficos
+
+- Para mejorar el rendimiento, prueba el preset **Performance** de Box64 en la configuracion avanzada del contenedor.
+- Para aumentar la estabilidad, prueba el preset **Stability**.
+- Si una aplicacion utiliza .NET Framework, instala Wine Mono desde Inicio > Herramientas del sistema > Instaladores.
+- Si un juego antiguo no inicia, prueba:
+
+  ```text
+  MESA_EXTENSION_MAX_YEAR=2003
+  ```
+
+- Para juegos con resolucion baja, activa **Force Fullscreen** en los ajustes del acceso directo.
+- Para algunos juegos Unity, prueba agregar:
+
+  ```text
+  -force-gfx-direct
+  ```
+
+Los resultados pueden variar segun el contenedor, el procesador, el driver grafico y el tipo de aplicacion.
+
+---
+
+## Compilar el proyecto desde codigo fuente
+
+### Requisitos de desarrollo
+
+- Android Studio compatible con Gradle 7.6.
+- Android SDK Platform 30.
+- Android NDK `22.1.7171670`.
+- CMake `3.22.1`.
+- JDK compatible con el proyecto Android.
+
+### Construccion
+
+Desde Windows:
+
+```bat
+gradlew.bat assembleDebug
+```
+
+El APK generado quedara normalmente en:
+
+```text
+app\build\outputs\apk\debug\app-debug.apk
+```
+
+---
+
+## Estructura principal
+
+```text
+app/
+  src/main/
+    assets/                 Recursos y TDM-GCC
+    cpp/                    Modulos nativos y dependencias
+    java/com/winlator/      Logica Android
+      ide/                  Proyecto, compilacion e importacion
+      core/                 Instaladores y utilidades
+      container/            Contenedores Winlator
+    res/                    Diseños, iconos y recursos Android
+  build.gradle
+build.gradle
+settings.gradle
+```
+
+---
+
+## Reportar problemas
+
+Antes de abrir una incidencia, incluye:
+
+- Modelo exacto del dispositivo.
+- Version de Android.
+- Arquitectura del procesador.
+- Version del APK.
+- Contenedor y preset Box64 utilizados.
+- Tipo de proyecto.
+- Pasos para reproducir el problema.
+- Capturas o el contenido del registro de salida.
+
+Puedes usar la plantilla disponible en GitHub Issues.
+
+---
+
+## Version Beta
+
+**Ray Winlator IDE C++ Beta 0.0.1**
+
+Esta etiqueta representa la primera beta publica del proyecto. Las mejoras futuras pueden incluir mayor compatibilidad con bibliotecas C++, depuracion, administracion avanzada de proyectos y mejoras en el rendimiento grafico.
+
+---
+
+## Licencia
+
+Este proyecto esta distribuido bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE).
+
+Winlator y los componentes de terceros incluidos conservan sus respectivas licencias y marcas.
