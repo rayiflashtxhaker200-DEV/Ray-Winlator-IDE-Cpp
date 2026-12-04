@@ -1,0 +1,58 @@
+{
+  "name": "Winlator IDE Dark",
+  "settings": [
+    {
+      "settings": {
+        "background": "#0D1117",
+        "foreground": "#E6EDF3",
+        "caret": "#2DD4BF",
+        "selection": "#264F78",
+        "lineHighlight": "#161B22",
+        "invisibles": "#30363D"
+      }
+    },
+    {
+      "scope": ["comment"],
+      "settings": {
+        "foreground": "#8B949E",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": ["keyword", "storage.type", "storage.modifier"],
+      "settings": {
+        "foreground": "#2DD4BF"
+      }
+    },
+    {
+      "scope": ["string"],
+      "settings": {
+        "foreground": "#A5D6FF"
+      }
+    },
+    {
+      "scope": ["constant.numeric", "constant.language"],
+      "settings": {
+        "foreground": "#79C0FF"
+      }
+    },
+    {
+      "scope": ["entity.name.function"],
+      "settings": {
+        "foreground": "#D2A8FF"
+      }
+    },
+    {
+      "scope": ["entity.name.type"],
+      "settings": {
+        "foreground": "#FFA657"
+      }
+    },
+    {
+      "scope": ["meta.preprocessor"],
+      "settings": {
+        "foreground": "#F0883E"
+      }
+    }
+  ]
+}

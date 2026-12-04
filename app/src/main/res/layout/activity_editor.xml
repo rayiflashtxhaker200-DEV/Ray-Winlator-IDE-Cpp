@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/DLProject"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rgev_bg_void"
+    android:fitsSystemWindows="true">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/TVProjectTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/editor_title"
+                    android:text="WINLATOR IDE"
+                    android:textColor="@color/rgev_text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/VDot"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:background="@drawable/ide_status_dot"
+                        android:backgroundTint="@color/rgev_status_warn" />
+
+                    <TextView
+                        android:id="@+id/TVSystemStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@string/editor_system_installing"
+                        android:text="@string/editor_system_badge"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:id="@+id/VCompilerDot"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginStart="9dp"
+                        android:background="@drawable/ide_status_dot"
+                        android:backgroundTint="@color/rgev_status_warn" />
+
+                    <TextView
+                        android:id="@+id/TVCompilerStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@string/editor_compiler_installing"
+                        android:text="@string/editor_compiler_badge"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/BTSave"
+                style="@style/IdeButton"
+                android:layout_marginStart="6dp"
+                android:drawableStart="@drawable/ic_rgev_save"
+                android:drawablePadding="4dp"
+                android:minWidth="62dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/editor_toolbar_save"
+                android:textSize="11sp"
+                android:tooltipText="@string/editor_save" />
+
+            <Button
+                android:id="@+id/BTRun"
+                style="@style/IdePrimaryButton"
+                android:layout_marginStart="6dp"
+                android:drawableStart="@drawable/ic_rgev_play"
+                android:drawablePadding="4dp"
+                android:minWidth="78dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/editor_toolbar_run"
+                android:textSize="12sp"
+                android:tooltipText="@string/editor_run"
+                android:visibility="visible" />
+
+            <Button
+                android:id="@+id/BTSettings"
+                style="@style/IdeButton"
+                android:layout_marginStart="4dp"
+                android:layout_width="38dp"
+                android:minWidth="38dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="⚙"
+                android:tooltipText="@string/editor_project_settings" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="4dp"
+            android:fillViewport="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/BTProject"
+                    style="@style/IdeButton"
+                    android:minWidth="66dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_toolbar_files"
+                    android:tooltipText="@string/editor_project" />
+
+                <Button
+                    android:id="@+id/BTBuild"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="6dp"
+                    android:minWidth="66dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_toolbar_build"
+                    android:tooltipText="@string/editor_toolbar_build" />
+
+                <Spinner
+                    android:id="@+id/SFileType"
+                    style="@style/IdeSpinner"
+                    android:layout_width="132dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp" />
+
+                <Spinner
+                    android:id="@+id/SContainer"
+                    style="@style/IdeSpinner"
+                    android:layout_width="148dp"
+                    android:layout_marginEnd="6dp" />
+
+                <Spinner
+                    android:id="@+id/SRunMode"
+                    style="@style/IdeSpinner"
+                    android:layout_width="128dp"
+                    android:layout_marginEnd="6dp" />
+
+                <Button
+                    android:id="@+id/BTManage"
+                    style="@style/IdeButton"
+                    android:layout_marginEnd="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_toolbar_containers"
+                    android:tooltipText="@string/editor_manage_containers" />
+
+                <Button
+                    android:id="@+id/BTFontDown"
+                    style="@style/IdeButton"
+                    android:minWidth="40dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="A−"
+                    android:tooltipText="Decrease editor text size" />
+
+                <Button
+                    android:id="@+id/BTFontUp"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="40dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="A+"
+                    android:tooltipText="Increase editor text size" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:fillViewport="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/LLFileTabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <Button
+                android:id="@+id/BTNewFile"
+                style="@style/IdeButton"
+                android:layout_width="40dp"
+                android:minWidth="40dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="+"
+                android:tooltipText="@string/editor_new_file" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/TVPath"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:ellipsize="middle"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="D:\WinlatorIDE"
+            android:textColor="@color/rgev_text_muted"
+            android:textSize="10sp" />
+
+        <ProgressBar
+            android:id="@+id/PBSystem"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/rgev_status_warn"
+            android:progressTint="@color/rgev_accent_teal"
+            android:visibility="gone" />
+
+        <io.github.rosemoe.sora.widget.CodeEditor
+            android:id="@+id/ETSource"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/rgev_bg_void" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/BTOutputToggle"
+                style="@style/IdeButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_rgev_panel"
+                android:gravity="start|center_vertical"
+                android:text="@string/editor_output_collapsed"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/TVSaveState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="6dp"
+                android:textColor="@color/rgev_text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/LLOutputPanel"
+            android:layout_width="match_parent"
+            android:layout_height="196dp"
+            android:background="@drawable/bg_rgev_panel"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/BTOutputLog"
+                    style="@style/IdeButton"
+                    android:text="@string/editor_build_output" />
+
+                <Button
+                    android:id="@+id/BTOutputPaths"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/editor_program_output" />
+
+                <Button
+                    android:id="@+id/BTOutputSettings"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/editor_project_settings" />
+            </LinearLayout>
+
+            <ScrollView
+                android:id="@+id/SVOutputLog"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true">
+
+                <TextView
+                    android:id="@+id/TVOutput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:padding="6dp"
+                    android:text="@string/editor_log_empty"
+                    android:textColor="@color/rgev_text_primary"
+                    android:textSize="12sp" />
+            </ScrollView>
+
+            <ScrollView
+                android:id="@+id/SVProjectSettings"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/LLProjectSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_project_type"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <Spinner
+                        android:id="@+id/SProjectType"
+                        style="@style/IdeSpinner"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/editor_entry_point"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/ETEntryPoint"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:singleLine="true"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <CheckBox
+                        android:id="@+id/CBCompileAll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/rgev_accent_teal"
+                        android:text="@string/editor_compile_all"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_include_directories"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/ETIncludeDirs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine"
+                        android:minLines="2"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/editor_compiler_flags"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/ETCompilerFlags"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine"
+                        android:minLines="2"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/editor_linker_flags"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/ETLinkerFlags"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine"
+                        android:minLines="2"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/BTSaveProjectSettings"
+                        style="@style/IdePrimaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/editor_save_project_settings" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:fillViewport="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/LLQuickSymbols"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="@color/ide_bg_elevated"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/TVDrawerProjectName"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/editor_project"
+            android:textColor="@color/rgev_text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <Button
+                android:id="@+id/BTImportFolder"
+                style="@style/IdeButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:text="@string/editor_import_folder"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/BTImportZip"
+                style="@style/IdeButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/editor_import_zip"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <Button
+                android:id="@+id/BTNewProject"
+                style="@style/IdeButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:text="@string/editor_new_project"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/BTSwitchProject"
+                style="@style/IdeButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/editor_switch_project"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/RVProjectTree"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="8dp" />
+    </LinearLayout>
+</androidx.drawerlayout.widget.DrawerLayout>

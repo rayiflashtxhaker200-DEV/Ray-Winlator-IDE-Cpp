@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/DrawerLayout"
+    android:background="@color/rgev_bg_void"
+    android:fitsSystemWindows="true"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/rgev_bg_void"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.Toolbar
+            android:layout_width="match_parent"
+            android:layout_height="?actionBarSize"
+            android:id="@+id/Toolbar"
+            android:background="@color/rgev_bg_panel"
+            app:layout_scrollFlags="enterAlways|scroll"
+            app:title="@string/app_name"
+            app:titleTextColor="#ffffff"
+            app:titleTextAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+        <FrameLayout
+            android:id="@+id/FLFragmentContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
+    </LinearLayout>
+
+    <com.google.android.material.navigation.NavigationView
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:id="@+id/NavigationView"
+        android:background="@color/rgev_bg_panel"
+        android:fitsSystemWindows="true"
+        app:headerLayout="@layout/main_menu_header"
+        app:itemIconTint="@color/rgev_accent_cyan"
+        app:itemTextColor="@color/rgev_text_primary"
+        app:menu="@menu/main_menu"/>
+</androidx.drawerlayout.widget.DrawerLayout>

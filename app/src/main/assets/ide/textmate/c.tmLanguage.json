@@ -1,0 +1,55 @@
+{
+  "name": "C",
+  "scopeName": "source.c",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.c", "match": "//.*$" },
+        { "name": "comment.block.c", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        { "name": "meta.preprocessor.c", "match": "^\\s*#\\s*[A-Za-z_]+.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.double.c", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.c", "match": "\\\\." }] },
+        { "name": "string.quoted.single.c", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape.c", "match": "\\\\." }] }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "name": "keyword.control.c", "match": "\\b(if|else|switch|case|default|for|while|do|break|continue|return|goto|sizeof)\\b" },
+        { "name": "storage.type.c", "match": "\\b(void|char|short|int|long|float|double|signed|unsigned|_Bool|_Complex|struct|union|enum|typedef)\\b" },
+        { "name": "storage.modifier.c", "match": "\\b(const|static|extern|register|volatile|restrict|inline|auto)\\b" },
+        { "name": "constant.language.c", "match": "\\b(NULL|true|false)\\b" }
+      ]
+    },
+    "types": {
+      "patterns": [
+        { "name": "entity.name.type.c", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.c", "match": "\\b(?:0[xX][0-9A-Fa-f]+|[0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?)(?:[uUlLfF]+)?\\b" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        { "name": "entity.name.function.c", "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()" }
+      ]
+    }
+  }
+}

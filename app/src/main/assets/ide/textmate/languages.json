@@ -1,0 +1,16 @@
+{
+  "languages": [
+    {
+      "grammar": "ide/textmate/c.tmLanguage.json",
+      "name": "c",
+      "scopeName": "source.c",
+      "languageConfiguration": "ide/textmate/language-configuration.json"
+    },
+    {
+      "grammar": "ide/textmate/cpp.tmLanguage.json",
+      "name": "cpp",
+      "scopeName": "source.cpp",
+      "languageConfiguration": "ide/textmate/language-configuration.json"
+    }
+  ]
+}

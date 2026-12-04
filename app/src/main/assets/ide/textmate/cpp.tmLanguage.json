@@ -1,0 +1,55 @@
+{
+  "name": "C++",
+  "scopeName": "source.cpp",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.cpp", "match": "//.*$" },
+        { "name": "comment.block.cpp", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        { "name": "meta.preprocessor.cpp", "match": "^\\s*#\\s*[A-Za-z_]+.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.double.cpp", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.cpp", "match": "\\\\." }] },
+        { "name": "string.quoted.single.cpp", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape.cpp", "match": "\\\\." }] }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "name": "keyword.control.cpp", "match": "\\b(if|else|switch|case|default|for|while|do|break|continue|return|goto|try|catch|throw|new|delete|this|namespace|using|class|struct|union|enum|typedef|template|typename|public|private|protected|virtual|override|final|operator|sizeof|decltype|static_cast|dynamic_cast|const_cast|reinterpret_cast)\\b" },
+        { "name": "storage.type.cpp", "match": "\\b(void|char|short|int|long|float|double|bool|wchar_t|auto|signed|unsigned|string)\\b" },
+        { "name": "storage.modifier.cpp", "match": "\\b(const|constexpr|static|extern|register|volatile|inline|explicit|mutable|friend|constexpr)\\b" },
+        { "name": "constant.language.cpp", "match": "\\b(nullptr|NULL|true|false)\\b" }
+      ]
+    },
+    "types": {
+      "patterns": [
+        { "name": "entity.name.type.cpp", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.cpp", "match": "\\b(?:0[xX][0-9A-Fa-f]+|[0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?)(?:[uUlLfF]+)?\\b" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        { "name": "entity.name.function.cpp", "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()" }
+      ]
+    }
+  }
+}
