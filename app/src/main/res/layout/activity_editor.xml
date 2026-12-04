@@ -18,6 +18,7 @@
         android:paddingEnd="10dp">
 
         <LinearLayout
+            android:id="@+id/LLEditorHeader"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:gravity="center_vertical"
@@ -122,9 +123,22 @@
                 android:paddingEnd="0dp"
                 android:text="⚙"
                 android:tooltipText="@string/editor_project_settings" />
+
+            <ImageButton
+                android:id="@+id/BTFullscreen"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/ide_button_background"
+                android:contentDescription="@string/editor_fullscreen"
+                android:padding="8dp"
+                android:src="@drawable/ic_rgev_fullscreen"
+                android:tooltipText="@string/editor_fullscreen"
+                android:tint="@color/ide_accent_primary" />
         </LinearLayout>
 
         <HorizontalScrollView
+            android:id="@+id/HSVEditorTools"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="4dp"
@@ -206,6 +220,7 @@
         </HorizontalScrollView>
 
         <LinearLayout
+            android:id="@+id/LLFileTabBar"
             android:layout_width="match_parent"
             android:layout_height="42dp"
             android:layout_marginTop="4dp"
@@ -267,6 +282,7 @@
             android:background="@color/rgev_bg_void" />
 
         <LinearLayout
+            android:id="@+id/LLOutputBar"
             android:layout_width="match_parent"
             android:layout_height="36dp"
             android:gravity="center_vertical"
@@ -460,6 +476,7 @@
         </LinearLayout>
 
         <HorizontalScrollView
+            android:id="@+id/HSVQuickSymbols"
             android:layout_width="match_parent"
             android:layout_height="42dp"
             android:fillViewport="false"
@@ -473,6 +490,52 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
     </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/LLFullscreenControls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="18dp"
+            android:background="@drawable/bg_rgev_panel"
+            android:elevation="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/BTFullscreenFontDown"
+                style="@style/IdeButton"
+                android:minWidth="40dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="A−"
+                android:tooltipText="@string/editor_decrease_font" />
+
+            <Button
+                android:id="@+id/BTFullscreenFontUp"
+                style="@style/IdeButton"
+                android:layout_marginStart="4dp"
+                android:minWidth="40dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="A+"
+                android:tooltipText="@string/editor_increase_font" />
+
+            <ImageButton
+                android:id="@+id/BTExitFullscreen"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/ide_button_background"
+                android:contentDescription="@string/editor_exit_fullscreen"
+                android:padding="8dp"
+                android:src="@drawable/ic_rgev_fullscreen_exit"
+                android:tooltipText="@string/editor_exit_fullscreen"
+                android:tint="@color/ide_accent_primary" />
+        </LinearLayout>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <LinearLayout

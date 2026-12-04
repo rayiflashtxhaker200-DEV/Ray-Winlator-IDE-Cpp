@@ -7,7 +7,7 @@
     android:layout_marginTop="4dp"
     android:layout_marginEnd="8dp"
     android:layout_marginBottom="4dp"
-    android:background="@drawable/bg_rgev_panel"
+    android:background="@drawable/ide_container_card"
     android:orientation="horizontal"
     android:paddingLeft="16dp"
     android:paddingRight="16dp"
@@ -20,6 +20,8 @@
         android:layout_marginRight="16dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp"
+        android:background="@drawable/ide_container_icon_background"
+        android:padding="7dp"
         app:tint="@color/rgev_accent_cyan" />
 
     <TextView

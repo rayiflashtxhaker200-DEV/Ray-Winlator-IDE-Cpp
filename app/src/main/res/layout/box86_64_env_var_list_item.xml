@@ -41,7 +41,7 @@
             android:id="@+id/ToggleButton"
             android:layout_width="64dp"
             android:layout_height="32dp"
-            android:background="@drawable/toggle_button_selector"
+            android:background="@drawable/ide_toggle_button_selector"
             android:visibility="gone"
             android:textOn=""
             android:textOff="" />

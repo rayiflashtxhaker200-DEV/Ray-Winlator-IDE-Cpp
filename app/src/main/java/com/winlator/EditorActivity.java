@@ -45,6 +45,7 @@ import com.winlator.box86_64.Box86_64Preset;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
 import com.winlator.core.CompilerInstaller;
+import com.winlator.core.GPUInformation;
 import com.winlator.core.WineInfo;
 import com.winlator.ide.IdeProject;
 import com.winlator.ide.ProjectBuildManager;
@@ -134,6 +135,7 @@ public class EditorActivity extends AppCompatActivity {
     private LinearLayout fileTabsLayout;
     private LinearLayout quickSymbolsLayout;
     private LinearLayout outputPanel;
+    private LinearLayout fullscreenControls;
     private DrawerLayout projectDrawer;
     private RecyclerView projectTreeView;
     private ScrollView outputLogScrollView;
@@ -166,6 +168,10 @@ public class EditorActivity extends AppCompatActivity {
     private boolean loadingProjectSettings;
     private int outputTab;
     private int fontSize;
+    private View[] fullscreenHiddenViews;
+    private int[] fullscreenPreviousVisibilities;
+    private boolean fullscreenEditing;
+    private int previousSystemUiVisibility;
     private TextMateColorScheme textMateColorScheme;
 
     @Override
@@ -224,6 +230,18 @@ public class EditorActivity extends AppCompatActivity {
         fileTabsLayout = findViewById(R.id.LLFileTabs);
         quickSymbolsLayout = findViewById(R.id.LLQuickSymbols);
         outputPanel = findViewById(R.id.LLOutputPanel);
+        fullscreenControls = findViewById(R.id.LLFullscreenControls);
+        fullscreenHiddenViews = new View[] {
+            findViewById(R.id.LLEditorHeader),
+            findViewById(R.id.HSVEditorTools),
+            findViewById(R.id.LLFileTabBar),
+            pathTextView,
+            systemProgressBar,
+            findViewById(R.id.LLOutputBar),
+            outputPanel,
+            findViewById(R.id.HSVQuickSymbols)
+        };
+        fullscreenPreviousVisibilities = new int[fullscreenHiddenViews.length];
         projectDrawer = findViewById(R.id.DLProject);
         projectTreeView = findViewById(R.id.RVProjectTree);
         outputLogScrollView = findViewById(R.id.SVOutputLog);
@@ -422,6 +440,10 @@ public class EditorActivity extends AppCompatActivity {
         runButton.setOnClickListener(view -> runProject(false));
         findViewById(R.id.BTFontDown).setOnClickListener(view -> changeFontSize(-1));
         findViewById(R.id.BTFontUp).setOnClickListener(view -> changeFontSize(1));
+        findViewById(R.id.BTFullscreen).setOnClickListener(view -> setFullscreenEditing(true));
+        findViewById(R.id.BTFullscreenFontDown).setOnClickListener(view -> changeFontSize(-1));
+        findViewById(R.id.BTFullscreenFontUp).setOnClickListener(view -> changeFontSize(1));
+        findViewById(R.id.BTExitFullscreen).setOnClickListener(view -> setFullscreenEditing(false));
         outputToggleButton.setOnClickListener(view -> {
             boolean show = outputPanel.getVisibility() != View.VISIBLE;
             outputPanel.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -432,6 +454,45 @@ public class EditorActivity extends AppCompatActivity {
         findViewById(R.id.BTOutputPaths).setOnClickListener(view -> selectOutputTab(1));
         findViewById(R.id.BTOutputSettings).setOnClickListener(view -> selectOutputTab(2));
         findViewById(R.id.BTSettings).setOnClickListener(view -> selectOutputTab(2));
+    }
+
+    private void setFullscreenEditing(boolean enabled) {
+        if (fullscreenEditing == enabled) return;
+        fullscreenEditing = enabled;
+
+        View decorView = getWindow().getDecorView();
+        if (enabled) {
+            previousSystemUiVisibility = decorView.getSystemUiVisibility();
+            for (int i = 0; i < fullscreenHiddenViews.length; i++) {
+                View view = fullscreenHiddenViews[i];
+                fullscreenPreviousVisibilities[i] = view.getVisibility();
+                view.setVisibility(View.GONE);
+            }
+            fullscreenControls.setVisibility(View.VISIBLE);
+            projectDrawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+            decorView.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            editor.requestFocus();
+        }
+        else {
+            for (int i = 0; i < fullscreenHiddenViews.length; i++) {
+                fullscreenHiddenViews[i].setVisibility(fullscreenPreviousVisibilities[i]);
+            }
+            fullscreenControls.setVisibility(View.GONE);
+            projectDrawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+            decorView.setSystemUiVisibility(previousSystemUiVisibility);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullscreenEditing) {
+            setFullscreenEditing(false);
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void initializeExternalStorage() {
@@ -1623,6 +1684,7 @@ public class EditorActivity extends AppCompatActivity {
             data.put("name", "WinlatorIDE_Default");
             data.put("wineVersion", WineInfo.MAIN_WINE_VERSION.identifier());
             data.put("box64Preset", Box86_64Preset.COMPATIBILITY);
+            data.put("graphicsDriver", GPUInformation.getDefaultGraphicsDriver(this));
         }
         catch (JSONException e) {
             containerCreationInProgress = false;

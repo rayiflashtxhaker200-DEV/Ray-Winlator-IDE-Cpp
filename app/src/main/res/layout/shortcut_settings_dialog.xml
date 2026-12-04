@@ -160,12 +160,12 @@
             android:entries="@array/audio_driver_entries" />
 
         <com.google.android.material.tabs.TabLayout
+            style="@style/IdeTabLayout"
             android:id="@+id/TabLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="4dp"
-            android:background="@drawable/tab_layout_background"
             app:tabGravity="center"
             app:tabMode="auto">
 

@@ -12,7 +12,7 @@
         android:layout_marginRight="4dp" />
 
     <EditText
-        style="@style/EditText"
+        style="@style/IdeEditText"
         android:id="@+id/EditText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -21,10 +21,12 @@
     <ImageButton
         style="@style/ListMenuButton"
         android:id="@+id/BTSearch"
+        android:tint="@color/ide_accent_primary"
         android:src="@drawable/icon_open" />
 
     <ImageButton
         style="@style/ListMenuButton"
         android:id="@+id/BTRemove"
+        android:tint="@color/ide_text_secondary"
         android:src="@drawable/icon_remove" />
 </LinearLayout>

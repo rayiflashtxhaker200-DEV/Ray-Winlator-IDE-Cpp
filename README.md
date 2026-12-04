@@ -57,6 +57,7 @@ Descarga la ultima compilacion beta desde:
 - Almacenamiento disponible para instalar el compilador y el sistema Wine.
 - Permiso de almacenamiento para crear proyectos en `Descargas/WinlatorIDE`.
 - Recomendado: dispositivo con buena memoria disponible y acceso a un controlador grafico compatible.
+- Los contenedores nuevos usan Turnip en GPU Adreno 6xx detectadas y VirGL como alternativa para Mali/MediaTek y otras GPU; puedes cambiarlo en la configuracion del contenedor.
 
 El APK esta definido con `applicationId: com.winlator.ide`.
 

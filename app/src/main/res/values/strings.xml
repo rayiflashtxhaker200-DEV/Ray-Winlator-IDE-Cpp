@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Winlator IDE</string>
+    <string name="app_name">Ray Winlator IDE C++</string>
+    <string name="brand_subtitle">Container &amp; Wine Manager</string>
+    <string name="back_to_cpp_editor">Back to C++ Editor</string>
+    <string name="project_repository">Project repository on GitHub</string>
+    <string name="about_app_version">Beta 0.0.2 (Android ARM64)</string>
     <string name="editor_title">Winlator Code Editor</string>
     <string name="editor_file_name">File name (without extension)</string>
     <string name="editor_file_type">File type</string>
@@ -11,6 +15,10 @@
     <string name="editor_toolbar_files">FILES</string>
     <string name="editor_toolbar_build">BUILD</string>
     <string name="editor_toolbar_containers">CONTAINERS</string>
+    <string name="editor_fullscreen">Edit code in full screen</string>
+    <string name="editor_exit_fullscreen">Exit full-screen editing</string>
+    <string name="editor_decrease_font">Decrease editor text size</string>
+    <string name="editor_increase_font">Increase editor text size</string>
     <string name="editor_system_badge">SYS</string>
     <string name="editor_compiler_badge">GCC</string>
     <string name="editor_save_state_saved">SAVED</string>

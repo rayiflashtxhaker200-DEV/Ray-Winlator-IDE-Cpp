@@ -184,12 +184,12 @@
                 android:layout_marginTop="8dp" />
 
             <com.google.android.material.tabs.TabLayout
+                style="@style/IdeTabLayout"
                 android:id="@+id/TabLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="4dp"
-                android:background="@drawable/tab_layout_background"
                 app:tabGravity="center"
                 app:tabMode="auto">
 
@@ -407,7 +407,7 @@
                 <View style="@style/HorizontalLine" />
 
                 <Button
-                    style="@style/RgevButtonNeutral"
+                    style="@style/IdeOutlineButton"
                     android:id="@+id/BTAddEnvVar"
                     android:layout_width="160dp"
                     android:layout_height="wrap_content"
@@ -461,7 +461,7 @@
                 <View style="@style/HorizontalLine" />
 
                 <Button
-                    style="@style/RgevButtonNeutral"
+                    style="@style/IdeOutlineButton"
                     android:id="@+id/BTAddDrive"
                     android:layout_width="160dp"
                     android:layout_height="wrap_content"
@@ -572,7 +572,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="right|bottom"
-        android:tint="#ffffff"
+        app:backgroundTint="@color/ide_accent_primary"
+        app:tint="@color/ide_text_on_accent"
         android:src="@drawable/icon_confirm"
         android:layout_margin="16dp" />
 </FrameLayout>

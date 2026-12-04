@@ -34,13 +34,13 @@
             android:id="@+id/ToggleButton"
             android:layout_width="64dp"
             android:layout_height="32dp"
-            android:background="@drawable/toggle_button_selector"
+            android:background="@drawable/ide_toggle_button_selector"
             android:visibility="gone"
             android:textOn=""
             android:textOff="" />
 
         <EditText
-            style="@style/EditText"
+            style="@style/IdeEditText"
             android:id="@+id/EditText"
             android:layout_width="match_parent"
             android:visibility="gone" />
@@ -49,5 +49,6 @@
     <ImageButton
         style="@style/ListMenuButton"
         android:id="@+id/BTRemove"
+        android:tint="@color/ide_text_secondary"
         android:src="@drawable/icon_remove" />
 </LinearLayout>
