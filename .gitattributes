@@ -1,2 +1,2 @@
-app/src/main/assets/TDM-GCC-64.zip filter=lfs diff=lfs merge=lfs -text
 wine_addons/*.msi filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/TDM-GCC-64.zip filter=lfs diff=lfs merge=lfs -text
