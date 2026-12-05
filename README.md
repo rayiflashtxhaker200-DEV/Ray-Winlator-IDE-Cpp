@@ -37,6 +37,9 @@ El proyecto incluye:
 - Compatibilidad con proyectos Consola, Raylib y Win32 GUI.
 - Administracion de contenedores Winlator para ejecutar el ejecutable generado.
 
+- [Pagina promocional](https://ray-winlator-ide.ai.studio/)
+
+
 > Esta es una version beta. Algunas funciones pueden cambiar y ciertas aplicaciones o bibliotecas pueden no funcionar segun el hardware, el controlador grafico o la configuracion del contenedor.
 
 ---
