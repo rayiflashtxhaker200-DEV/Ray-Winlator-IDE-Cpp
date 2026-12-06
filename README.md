@@ -71,6 +71,25 @@ Consulta la presentacion y novedades del proyecto en [Ray Winlator IDE Web](http
 
 ---
 
+## Capturas de pantalla
+
+<p align="center">
+  <img src="docs/images/01_editor_workspace.png" width="30%" alt="Editor principal con tema oscuro y pestañas con iconos">
+  <img src="docs/images/06_menu_lateral.png" width="30%" alt="Explorador lateral de archivos y exportación ZIP">
+  <img src="docs/images/02_modo_inmersivo.png" width="30%" alt="Edición a pantalla completa con controles flotantes">
+</p>
+
+<p align="center">
+  <img src="docs/images/03_build_succeeded.png" width="30%" alt="Compilación y salida de consola">
+  <img src="docs/images/05_export_zip.png" width="30%" alt="Exportador de proyectos a ZIP">
+</p>
+
+<p align="center">
+  <img src="docs/images/04_raylib_runtime.png" width="85%" alt="Ejecución gráfica real de Geometry G (Raylib) en sesión XServer">
+</p>
+
+---
+
 ## Requisitos
 
 - Android con arquitectura **ARM64 (`arm64-v8a`)**.
