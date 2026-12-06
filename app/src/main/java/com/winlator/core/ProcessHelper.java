@@ -17,6 +17,51 @@ public abstract class ProcessHelper {
     private static final byte SIGCONT = 18;
     private static final byte SIGSTOP = 19;
 
+    public static final class HostProcessHandle {
+        private final int pid;
+        private final java.lang.Process process;
+        private final boolean protectedRuntime;
+        private final Exception launchError;
+
+        public HostProcessHandle(int pid, java.lang.Process process, boolean protectedRuntime, Exception launchError) {
+            this.pid = pid;
+            this.process = process;
+            this.protectedRuntime = protectedRuntime;
+            this.launchError = launchError;
+        }
+
+        public int getPid() {
+            return pid;
+        }
+
+        public java.lang.Process getProcess() {
+            return process;
+        }
+
+        public boolean isProtectedRuntime() {
+            return protectedRuntime;
+        }
+
+        public Exception getLaunchError() {
+            return launchError;
+        }
+
+        public boolean isLaunched() {
+            return process != null && launchError == null;
+        }
+
+        public boolean isAlive() {
+            if (process != null) return process.isAlive();
+            return isHostPidAlive(pid);
+        }
+
+        public boolean destroyIfUnprotected() {
+            if (protectedRuntime || process == null || !process.isAlive()) return false;
+            process.destroy();
+            return true;
+        }
+    }
+
     public static void suspendProcess(int pid) {
         Process.sendSignal(pid, SIGSTOP);
     }
@@ -57,12 +102,54 @@ public abstract class ProcessHelper {
         return pid;
     }
 
-    private static void createDebugThread(final InputStream inputStream) {
+    public static HostProcessHandle execHostProcess(String command, String[] envp, File workingDir,
+                                                    boolean protectedRuntime,
+                                                    Callback<String> outputCallback,
+                                                    Callback<Integer> terminationCallback) {
+        try {
+            java.lang.Process process = Runtime.getRuntime().exec(splitCommand(command), envp, workingDir);
+            int pid = extractHostPid(process);
+            if (outputCallback != null || !debugCallbacks.isEmpty()) {
+                createStreamReaderThread(process.getInputStream(), outputCallback);
+                createStreamReaderThread(process.getErrorStream(), outputCallback);
+            }
+            if (terminationCallback != null) createWaitForThread(process, terminationCallback);
+            return new HostProcessHandle(pid, process, protectedRuntime, null);
+        }
+        catch (Exception e) {
+            return new HostProcessHandle(-1, null, protectedRuntime, e);
+        }
+    }
+
+    public static boolean isHostPidAlive(int pid) {
+        return pid > 0 && new File("/proc/" + pid).exists();
+    }
+
+    public static boolean terminateAuxiliaryHostProcess(HostProcessHandle handle) {
+        return handle != null && handle.destroyIfUnprotected();
+    }
+
+    private static int extractHostPid(java.lang.Process process) {
+        try {
+            Field pidField = process.getClass().getDeclaredField("pid");
+            pidField.setAccessible(true);
+            int pid = pidField.getInt(process);
+            pidField.setAccessible(false);
+            return pid;
+        }
+        catch (Exception ignored) {
+            return -1;
+        }
+    }
+
+    private static void createStreamReaderThread(final InputStream inputStream,
+                                                 final Callback<String> outputCallback) {
         Executors.newSingleThreadExecutor().execute(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     if (PRINT_DEBUG) System.out.println(line);
+                    if (outputCallback != null) outputCallback.call(line);
                     synchronized (debugCallbacks) {
                         if (!debugCallbacks.isEmpty()) {
                             for (Callback<String> callback : debugCallbacks) callback.call(line);
@@ -72,6 +159,10 @@ public abstract class ProcessHelper {
             }
             catch (IOException e) {}
         });
+    }
+
+    private static void createDebugThread(final InputStream inputStream) {
+        createStreamReaderThread(inputStream, null);
     }
 
     private static void createWaitForThread(java.lang.Process process, final Callback<Integer> terminationCallback) {

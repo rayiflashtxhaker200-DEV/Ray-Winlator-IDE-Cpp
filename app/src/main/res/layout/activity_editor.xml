@@ -103,12 +103,14 @@
                 android:id="@+id/BTRun"
                 style="@style/IdePrimaryButton"
                 android:layout_marginStart="6dp"
+                android:background="@drawable/ide_pill_outlined"
                 android:drawableStart="@drawable/ic_rgev_play"
                 android:drawablePadding="4dp"
-                android:minWidth="78dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:minWidth="82dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:text="@string/editor_toolbar_run"
+                android:textColor="@color/ide_accent_primary"
                 android:textSize="12sp"
                 android:tooltipText="@string/editor_run"
                 android:visibility="visible" />
@@ -154,11 +156,14 @@
                 <Button
                     android:id="@+id/BTProject"
                     style="@style/IdeButton"
-                    android:minWidth="66dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
+                    android:drawableStart="@drawable/ic_ide_folder"
+                    android:drawablePadding="6dp"
+                    android:minWidth="72dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:text="@string/editor_toolbar_files"
                     android:tooltipText="@string/editor_project" />
+
 
                 <Button
                     android:id="@+id/BTBuild"
@@ -193,10 +198,13 @@
                     android:id="@+id/BTManage"
                     style="@style/IdeButton"
                     android:layout_marginEnd="6dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
+                    android:drawableStart="@drawable/ic_ide_library"
+                    android:drawablePadding="6dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:text="@string/editor_toolbar_containers"
                     android:tooltipText="@string/editor_manage_containers" />
+
 
                 <Button
                     android:id="@+id/BTFontDown"
@@ -570,7 +578,13 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
+                android:background="@drawable/ide_pill_filled"
+                android:drawableStart="@drawable/ic_ide_import_folder"
+                android:drawablePadding="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:text="@string/editor_import_folder"
+                android:textColor="#0D151B"
                 android:textSize="10sp" />
 
             <Button
@@ -578,15 +592,36 @@
                 style="@style/IdeButton"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
+                android:background="@drawable/ide_pill_outlined"
+                android:drawableStart="@drawable/ic_ide_import_zip"
+                android:drawablePadding="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:text="@string/editor_import_zip"
+                android:textColor="#DCE2E8"
                 android:textSize="10sp" />
         </LinearLayout>
+
+                    <Button
+                android:id="@+id/BTExportZip"
+                style="@style/IdeButton"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/ide_pill_outlined"
+                android:drawableStart="@drawable/ic_ide_import_zip"
+                android:drawablePadding="6dp"
+                android:text="Export ZIP"
+                android:textColor="@color/ide_text_primary"
+                android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
             android:orientation="horizontal"
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
@@ -597,7 +632,13 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
+                android:background="@drawable/ide_pill_outlined"
+                android:drawableStart="@drawable/ic_ide_add"
+                android:drawablePadding="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:text="@string/editor_new_project"
+                android:textColor="#DCE2E8"
                 android:textSize="10sp" />
 
             <Button
@@ -605,9 +646,15 @@
                 style="@style/IdeButton"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
+                android:background="@drawable/ide_pill_outlined"
+                android:drawableStart="@drawable/ic_ide_switch"
+                android:drawablePadding="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:text="@string/editor_switch_project"
+                android:textColor="#DCE2E8"
                 android:textSize="10sp" />
         </LinearLayout>
 

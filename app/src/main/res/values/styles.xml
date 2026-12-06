@@ -68,6 +68,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">36dp</item>
         <item name="android:background">@drawable/ide_button_background</item>
+        <item name="backgroundTint">@null</item>
         <item name="android:minWidth">48dp</item>
         <item name="android:minHeight">36dp</item>
         <item name="android:paddingLeft">12dp</item>
@@ -77,8 +78,9 @@
         <item name="android:textSize">13sp</item>
     </style>
     <style name="IdePrimaryButton" parent="IdeButton">
-        <item name="android:background">@drawable/bg_rgev_button_run</item>
-        <item name="android:textColor">@color/ide_bg_primary</item>
+        <item name="android:background">@drawable/ide_pill_outlined</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/ide_accent_primary</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="IdeSpinner">

@@ -10,6 +10,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.winlator.R;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -118,13 +120,17 @@ public final class ProjectTreeAdapter extends RecyclerView.Adapter<ProjectTreeAd
         Node node = visibleNodes.get(position);
         TextView view = (TextView) holder.itemView;
         boolean expanded = node.directory && expandedDirectories.contains(node.file.getAbsolutePath());
-        String marker = node.directory ? expanded ? "▾  " : "▸  " : "   ";
+        String marker = node.directory ? (expanded ? "▾ " : "▸ ") : "";
         String name = node.file.equals(projectRoot) ? projectName : node.file.getName();
+        boolean isActive = node.file.equals(activeFile);
         view.setText(marker + name);
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(resolveNodeIcon(node), 0, 0, 0);
+        view.setCompoundDrawablePadding(dp(view, 8));
         view.setPadding(dp(view, 10 + node.depth * 14), 0, dp(view, 8), 0);
         view.setTypeface(node.directory ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        view.setTextColor(node.file.equals(activeFile) ? Color.rgb(88, 210, 192) : Color.rgb(220, 226, 232));
-        view.setBackgroundColor(node.file.equals(activeFile) ? Color.rgb(37, 57, 62) : Color.TRANSPARENT);
+        view.setTextColor(isActive ? Color.rgb(88, 210, 192) : Color.rgb(220, 226, 232));
+        if (isActive) view.setBackgroundResource(R.drawable.ide_tree_item_active);
+        else view.setBackgroundColor(Color.TRANSPARENT);
         view.setOnClickListener(clicked -> {
             if (node.directory) {
                 String path = node.file.getAbsolutePath();
@@ -143,6 +149,22 @@ public final class ProjectTreeAdapter extends RecyclerView.Adapter<ProjectTreeAd
     @Override
     public int getItemCount() {
         return visibleNodes.size();
+    }
+
+    private int resolveNodeIcon(Node node) {
+        if (node.directory) return R.drawable.ic_ide_folder;
+        String lower = node.file.getName().toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".exe") || lower.endsWith(".bat") || lower.endsWith(".ps1")) {
+            return R.drawable.ic_ide_terminal;
+        }
+        if (lower.endsWith(".a") || lower.endsWith(".lib") || lower.endsWith(".o")) {
+            return R.drawable.ic_ide_library;
+        }
+        if (lower.endsWith(".dll") || lower.endsWith(".json") || lower.endsWith(".cmake") ||
+            lower.endsWith(".ini")) {
+            return R.drawable.ic_ide_dll;
+        }
+        return R.drawable.ic_ide_code;
     }
 
     private int dp(View view, int value) {

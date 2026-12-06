@@ -1,6 +1,5 @@
 package com.winlator.ide;
 
-import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
@@ -97,62 +96,10 @@ public final class ProjectImportManager {
         File projectDirectory = null;
         try {
             long[] totals = {0, 0, 0};
-            ContentResolver resolver = context.getContentResolver();
-            InputStream input = resolver.openInputStream(zipUri);
+            InputStream input = context.getContentResolver().openInputStream(zipUri);
             if (input == null) throw new IOException("Unable to open the selected ZIP file");
 
-            try (ZipInputStream zip = new ZipInputStream(input)) {
-                ZipEntry entry;
-                byte[] buffer = new byte[64 * 1024];
-                File canonicalRoot = stagingDirectory.getCanonicalFile();
-                String rootPrefix = canonicalRoot.getPath() + File.separator;
-                while ((entry = zip.getNextEntry()) != null) {
-                    if (++totals[2] > MAX_IMPORT_FILES * 2L) {
-                        throw new IOException("The ZIP contains too many entries");
-                    }
-
-                    String entryName = entry.getName().replace('\\', '/');
-                    if (isIgnoredArchiveEntry(entryName)) {
-                        zip.closeEntry();
-                        continue;
-                    }
-                    if (entryName.startsWith("/") || entryName.matches("^[A-Za-z]:.*")) {
-                        throw new IOException("Unsafe absolute path in ZIP: " + entryName);
-                    }
-
-                    File output = new File(stagingDirectory, entryName);
-                    String outputPath = output.getCanonicalPath();
-                    if (!outputPath.startsWith(rootPrefix)) {
-                        throw new IOException("Unsafe path in ZIP: " + entryName);
-                    }
-
-                    if (entry.isDirectory()) {
-                        if (!output.isDirectory() && !output.mkdirs()) {
-                            throw new IOException("Unable to create directory from ZIP: " + entryName);
-                        }
-                    }
-                    else {
-                        if (++totals[0] > MAX_IMPORT_FILES) {
-                            throw new IOException("The ZIP contains too many files");
-                        }
-                        File parent = output.getParentFile();
-                        if (!parent.isDirectory() && !parent.mkdirs()) {
-                            throw new IOException("Unable to create directory from ZIP: " + parent);
-                        }
-                        try (OutputStream stream = new FileOutputStream(output)) {
-                            int count;
-                            while ((count = zip.read(buffer)) != -1) {
-                                totals[1] += count;
-                                if (totals[1] > MAX_IMPORT_BYTES) {
-                                    throw new IOException("The ZIP expands beyond the import size limit");
-                                }
-                                stream.write(buffer, 0, count);
-                            }
-                        }
-                    }
-                    zip.closeEntry();
-                }
-            }
+            extractZipArchive(input, stagingDirectory, totals);
             if (totals[0] == 0) throw new IOException("The ZIP contains no importable files");
 
             File contentRoot = findSingleRootDirectory(stagingDirectory);
@@ -172,6 +119,53 @@ public final class ProjectImportManager {
             IOException error = new IOException("Permission denied while importing the selected ZIP", e);
             cleanupAfterFailure(stagingDirectory, projectDirectory, error);
             throw error;
+        }
+    }
+
+    private void extractZipArchive(InputStream input, File stagingDirectory, long[] totals) throws IOException {
+        File canonicalRoot = stagingDirectory.getCanonicalFile();
+        String rootPrefix = canonicalRoot.getPath() + File.separator;
+        try (ZipInputStream zip = new ZipInputStream(input)) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (++totals[2] > MAX_IMPORT_FILES * 2L) {
+                    throw new IOException("The ZIP contains too many entries");
+                }
+                extractZipEntry(zip, entry, stagingDirectory, rootPrefix, totals);
+                zip.closeEntry();
+            }
+        }
+    }
+
+    private void extractZipEntry(ZipInputStream zip, ZipEntry entry, File stagingDirectory,
+                                 String rootPrefix, long[] totals) throws IOException {
+        String entryName = entry.getName().replace('\\', '/');
+        if (isIgnoredArchiveEntry(entryName)) return;
+        if (entryName.startsWith("/") || entryName.matches("^[A-Za-z]:.*")) {
+            throw new IOException("Unsafe absolute path in ZIP: " + entryName);
+        }
+
+        File output = new File(stagingDirectory, entryName);
+        if (!output.getCanonicalPath().startsWith(rootPrefix)) {
+            throw new IOException("Unsafe path in ZIP: " + entryName);
+        }
+
+        if (entry.isDirectory()) {
+            if (!output.isDirectory() && !output.mkdirs()) {
+                throw new IOException("Unable to create directory from ZIP: " + entryName);
+            }
+            return;
+        }
+
+        if (++totals[0] > MAX_IMPORT_FILES) {
+            throw new IOException("The ZIP contains too many files");
+        }
+        File parent = output.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("Unable to create directory from ZIP: " + parent);
+        }
+        try (OutputStream stream = new FileOutputStream(output)) {
+            copyBounded(zip, stream, totals);
         }
     }
 

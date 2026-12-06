@@ -47,9 +47,13 @@ import com.winlator.container.ContainerManager;
 import com.winlator.core.CompilerInstaller;
 import com.winlator.core.GPUInformation;
 import com.winlator.core.WineInfo;
+import com.winlator.ide.BuildExecutionCoordinator;
+import com.winlator.ide.ContainerRuntimeBridge;
 import com.winlator.ide.IdeProject;
+import com.winlator.ide.ProcessExecutionHandle;
 import com.winlator.ide.ProjectBuildManager;
 import com.winlator.ide.ProjectImportManager;
+import com.winlator.ide.ProjectExportManager;
 import com.winlator.ide.ProjectTreeAdapter;
 import com.winlator.xenvironment.ImageFs;
 import com.winlator.xenvironment.ImageFsInstaller;
@@ -67,9 +71,12 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -98,6 +105,7 @@ public class EditorActivity extends AppCompatActivity {
     private static final int STORAGE_PERMISSION_REQUEST_CODE = 10;
     private static final int FOLDER_IMPORT_REQUEST_CODE = 20;
     private static final int ZIP_IMPORT_REQUEST_CODE = 21;
+    private static final int ZIP_EXPORT_REQUEST_CODE = 22;
     private static final String EDITOR_DIRECTORY = "WinlatorIDE";
     private static final String WINDOWS_EDITOR_DIRECTORY = "D:\\WinlatorIDE";
     private static final String SESSION_PREFERENCES = "editor_session";
@@ -107,6 +115,11 @@ public class EditorActivity extends AppCompatActivity {
     private static final String PREF_RUN_MODE = "run_mode";
     private static final String PREF_FONT_SIZE = "font_size";
     private static final String[] SOURCE_EXTENSIONS = {".cpp", ".c", ".bat", ".ps1"};
+    private static final Set<String> EDITABLE_EXTENSIONS = Collections.unmodifiableSet(
+        new HashSet<>(Arrays.asList(
+            ".cpp", ".c", ".cc", ".cxx", ".h", ".hpp", ".hh",
+            ".bat", ".ps1", ".txt", ".json", ".md", ".cmake", ".ini", ".vert", ".frag"
+        )));
     private static final String[] PROJECT_TYPES = {"Console", "Raylib", "Win32 GUI"};
     private static final Pattern COMPILER_ERROR_PATTERN =
         Pattern.compile("(?m)^(.+?):(\\d+):(\\d+):\\s*(?:fatal\\s+)?error:");
@@ -119,6 +132,7 @@ public class EditorActivity extends AppCompatActivity {
     private Spinner fileTypeSpinner;
     private Spinner containerSpinner;
     private Spinner runModeSpinner;
+    private Button buildButton;
     private Button runButton;
     private Button saveButton;
     private Button outputToggleButton;
@@ -152,8 +166,13 @@ public class EditorActivity extends AppCompatActivity {
     private File activeFile;
     private IdeProject activeProject;
     private ProjectImportManager projectImportManager;
+    private ProjectExportManager projectExportManager;
     private ProjectBuildManager projectBuildManager;
+    private ContainerRuntimeBridge containerRuntimeBridge;
     private ProjectTreeAdapter projectTreeAdapter;
+    private BuildExecutionCoordinator executionCoordinator;
+    private final BuildExecutionCoordinator.Listener executionListener = this::onExecutionStateChanged;
+    private boolean awaitingContainerReturn;
     private boolean dirty;
     private boolean loadingEditorContent;
     private boolean changingFileType;
@@ -180,6 +199,7 @@ public class EditorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_editor);
 
         bindViews();
+        executionCoordinator = BuildExecutionCoordinator.getInstance();
         sessionPreferences = getSharedPreferences(SESSION_PREFERENCES, MODE_PRIVATE);
         fontSize = sessionPreferences.getInt(PREF_FONT_SIZE, 14);
         setupEditor();
@@ -199,6 +219,9 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private boolean hasExecutionErrors() throws IOException {
+        if (projectBuildManager != null) {
+            return projectBuildManager.getExecutionArtifacts().readMarkers().hasExecutionErrorDetected();
+        }
         File exitCodeFile = new File(editorDirectory, "run_exit_code.txt");
         if (exitCodeFile.isFile() && !"0".equals(readText(exitCodeFile).trim())) return true;
 
@@ -214,6 +237,7 @@ public class EditorActivity extends AppCompatActivity {
         fileTypeSpinner = findViewById(R.id.SFileType);
         containerSpinner = findViewById(R.id.SContainer);
         runModeSpinner = findViewById(R.id.SRunMode);
+        buildButton = findViewById(R.id.BTBuild);
         runButton = findViewById(R.id.BTRun);
         saveButton = findViewById(R.id.BTSave);
         outputToggleButton = findViewById(R.id.BTOutputToggle);
@@ -373,7 +397,7 @@ public class EditorActivity extends AppCompatActivity {
     private void applyProjectTypePreset(int position) {
         compilerFlagsEditText.setText("-std=c++17 -O2");
         if (position == 1) {
-            linkerFlagsEditText.setText("-lraylib -lopengl32 -lgdi32 -lwinmm");
+            linkerFlagsEditText.setText("-L. -lraylib -lopengl32 -lgdi32 -lwinmm");
         }
         else if (position == 2) {
             linkerFlagsEditText.setText("-mwindows");
@@ -429,12 +453,13 @@ public class EditorActivity extends AppCompatActivity {
     private void setupActions() {
         findViewById(R.id.BTProject).setOnClickListener(view -> projectDrawer.openDrawer(Gravity.LEFT));
         projectTitleTextView.setOnClickListener(view -> projectDrawer.openDrawer(Gravity.LEFT));
-        findViewById(R.id.BTBuild).setOnClickListener(view -> runProject(true));
+        buildButton.setOnClickListener(view -> runProject(true));
         saveButton.setOnClickListener(view -> saveActiveFile(true));
         findViewById(R.id.BTManage).setOnClickListener(view -> startActivity(new Intent(this, MainActivity.class)));
         findViewById(R.id.BTNewFile).setOnClickListener(view -> showNewFileDialog());
         findViewById(R.id.BTImportFolder).setOnClickListener(view -> launchFolderImport());
         findViewById(R.id.BTImportZip).setOnClickListener(view -> launchZipImport());
+        findViewById(R.id.BTExportZip).setOnClickListener(view -> launchZipExport());
         findViewById(R.id.BTNewProject).setOnClickListener(view -> showNewProjectDialog());
         findViewById(R.id.BTSwitchProject).setOnClickListener(view -> showProjectSelectionDialog());
         runButton.setOnClickListener(view -> runProject(false));
@@ -500,7 +525,9 @@ public class EditorActivity extends AppCompatActivity {
             try {
                 editorDirectory = getEditorDirectory();
                 projectImportManager = new ProjectImportManager(this, editorDirectory);
+                projectExportManager = new ProjectExportManager(this);
                 projectBuildManager = new ProjectBuildManager(editorDirectory, WINDOWS_EDITOR_DIRECTORY);
+                containerRuntimeBridge = new ContainerRuntimeBridge(editorDirectory, WINDOWS_EDITOR_DIRECTORY);
                 ensureBuildScript(editorDirectory);
                 String savedProjectPath = sessionPreferences.getString(PREF_PROJECT_PATH, "");
                 projectRoot = savedProjectPath.isEmpty()
@@ -635,7 +662,16 @@ public class EditorActivity extends AppCompatActivity {
         return filePath.equals(rootPath) || filePath.startsWith(rootPath + File.separator);
     }
 
+    private boolean isExecutionLocked() {
+        return executionCoordinator != null &&
+            (executionCoordinator.isOperationActive() || executionCoordinator.isUnknownLockActive());
+    }
+
     private void launchFolderImport() {
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
         if (projectImportManager == null) {
             Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
             return;
@@ -647,6 +683,10 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void launchZipImport() {
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
         if (projectImportManager == null) {
             Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
             return;
@@ -667,6 +707,7 @@ public class EditorActivity extends AppCompatActivity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         if (requestCode == FOLDER_IMPORT_REQUEST_CODE) handleFolderImportResult(data.getData());
         else if (requestCode == ZIP_IMPORT_REQUEST_CODE) handleZipImportResult(data.getData());
+        else if (requestCode == ZIP_EXPORT_REQUEST_CODE) handleZipExportResult(data.getData());
     }
 
     private void saveProjectMetadata() {
@@ -706,6 +747,57 @@ public class EditorActivity extends AppCompatActivity {
         }
     }
 
+        private void launchZipExport() {
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
+        if (activeProject == null || projectExportManager == null) {
+            Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (activeFile != null && dirty && !saveActiveFile(false)) return;
+
+        String safeName = activeProject.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+        if (safeName.isEmpty()) safeName = "WinlatorIDE_Project";
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, safeName + ".zip");
+        startActivityForResult(intent, ZIP_EXPORT_REQUEST_CODE);
+    }
+
+    private void handleZipExportResult(Uri uri) {
+        if (uri == null || activeProject == null || projectExportManager == null) return;
+        ProgressDialog progress = new ProgressDialog(this);
+        progress.setMessage("Exportando proyecto ZIP...");
+        progress.setCancelable(false);
+        progress.show();
+
+        IdeProject projectToExport = activeProject;
+        new Thread(() -> {
+            IOException exportError = null;
+            try {
+                projectExportManager.exportZip(projectToExport, uri);
+            } catch (IOException e) {
+                exportError = e;
+            }
+            IOException error = exportError;
+            runOnUiThread(() -> {
+                progress.dismiss();
+                if (error != null) {
+                    Toast.makeText(this, "Error al exportar ZIP: " + error.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                } else {
+                    projectDrawer.closeDrawers();
+                    Toast.makeText(this, "Proyecto exportado correctamente", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, "WinlatorIDE-project-export").start();
+    }
+
+
     private void importProject(Uri uri, boolean folder) {
         if (projectImportManager == null) {
             Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
@@ -741,6 +833,10 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void showNewProjectDialog() {
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
         if (projectImportManager == null) {
             Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
             return;
@@ -790,6 +886,10 @@ public class EditorActivity extends AppCompatActivity {
 
     private void activateProject(IdeProject project) {
         if (project == null) return;
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
         if (activeFile != null && dirty && !saveActiveFile(false)) return;
         try {
             activeProject = project;
@@ -809,6 +909,10 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void showProjectSelectionDialog() {
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
         if (editorDirectory == null) {
             Toast.makeText(this, R.string.editor_storage_permission_required, Toast.LENGTH_LONG).show();
             return;
@@ -967,12 +1071,34 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (executionCoordinator != null) {
+            executionCoordinator.addListener(executionListener);
+            updateRunButton();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (executionCoordinator != null) {
+            executionCoordinator.removeListener(executionListener);
+        }
+        super.onStop();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        if (executionCoordinator != null && awaitingContainerReturn) {
+            awaitingContainerReturn = false;
+            executionCoordinator.onHostActivityResumed();
+        }
         if (editorDirectory != null) {
             updateActivePath();
             refreshBuildOutputOnResume();
         }
+        updateRunButton();
     }
 
     @Override
@@ -1051,12 +1177,7 @@ public class EditorActivity extends AppCompatActivity {
     private boolean isEditableFile(File file) {
         String name = file.getName().toLowerCase(Locale.ROOT);
         if (name.equals("project.json")) return false;
-        return name.endsWith(".cpp") || name.endsWith(".c") || name.endsWith(".cc") ||
-            name.endsWith(".cxx") || name.endsWith(".h") || name.endsWith(".hpp") ||
-            name.endsWith(".hh") || name.endsWith(".bat") || name.endsWith(".ps1") ||
-            name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".md") ||
-            name.endsWith(".cmake") || name.endsWith(".ini") || name.endsWith(".vert") ||
-            name.endsWith(".frag");
+        return EDITABLE_EXTENSIONS.contains(getExtension(file));
     }
 
     private void setActiveFile(File file) {
@@ -1389,10 +1510,12 @@ public class EditorActivity extends AppCompatActivity {
 
             TextView title = new TextView(this);
             String relativeName = projectRoot.toURI().relativize(file.toURI()).getPath();
-            title.setText(relativeName + (file.equals(activeFile) && dirty ? " *" : ""));
+            title.setText(relativeName + (file.equals(activeFile) && dirty ? " ●" : ""));
             title.setTextColor(file.equals(activeFile) ? getColor(R.color.ide_accent_teal) : getColor(R.color.ide_text_primary));
             title.setTextSize(12);
             title.setGravity(Gravity.CENTER_VERTICAL);
+            title.setCompoundDrawablesRelativeWithIntrinsicBounds(getFileTabIconRes(relativeName), 0, 0, 0);
+            title.setCompoundDrawablePadding(dp(6));
             title.setPadding(dp(10), 0, dp(4), 0);
             tab.addView(title);
             title.setOnClickListener(view -> openFile(file));
@@ -1407,6 +1530,21 @@ public class EditorActivity extends AppCompatActivity {
             close.setOnClickListener(view -> closeFile(file));
         }
         updateSaveState();
+    }
+
+    private int getFileTabIconRes(String fileName) {
+        if (fileName == null) return R.drawable.ic_ide_code;
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".bat") || lower.endsWith(".cmd") || lower.endsWith(".ps1") || lower.endsWith(".exe")) {
+            return R.drawable.ic_ide_terminal;
+        }
+        if (lower.endsWith(".a") || lower.endsWith(".lib") || lower.endsWith(".o")) {
+            return R.drawable.ic_ide_library;
+        }
+        if (lower.endsWith(".dll") || lower.endsWith(".json") || lower.endsWith(".ini") || lower.endsWith(".cfg")) {
+            return R.drawable.ic_ide_dll;
+        }
+        return R.drawable.ic_ide_code;
     }
 
     private void closeFile(File file) {
@@ -1472,118 +1610,11 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void ensureBuildScript(File workspaceDir) throws IOException {
-        String script = "@echo off\r\n" +
-            "title Winlator IDE - TDM-GCC 9.2.0 64-bit\r\n" +
-            "cd /d \"" + WINDOWS_EDITOR_DIRECTORY + "\"\r\n" +
-            "set \"SOURCE_FILE=%~1\"\r\n" +
-            "set \"RUN_MODE=%~2\"\r\n" +
-            "set \"PROJECT_DIR=%~3\"\r\n" +
-            "set \"BUILD_RESULT=1\"\r\n" +
-            "set \"PROJECT_PUSHED=\"\r\n" +
-            "if \"%PROJECT_DIR%\"==\"\" set \"PROJECT_DIR=" + WINDOWS_EDITOR_DIRECTORY + "\"\r\n" +
-            "if exist \"compile_errors.txt\" del /q \"compile_errors.txt\"\r\n" +
-            "if exist \"compile_status.txt\" del /q \"compile_status.txt\"\r\n" +
-            "if exist \"compile_log.txt\" del /q \"compile_log.txt\"\r\n" +
-            "if exist \"run_log.txt\" del /q \"run_log.txt\"\r\n" +
-            "if exist \"run_exit_code.txt\" del /q \"run_exit_code.txt\"\r\n" +
-            "if exist \"run_started.txt\" del /q \"run_started.txt\"\r\n" +
-            "if exist \"run_finished.txt\" del /q \"run_finished.txt\"\r\n" +
-            "echo [Winlator IDE] Working dir: " + WINDOWS_EDITOR_DIRECTORY + ">\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg1: \"%~1\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg2: \"%~2\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg3: \"%~3\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Project dir: %PROJECT_DIR%>>\"compile_log.txt\"\r\n" +
-            "echo RUNNING>\"compile_status.txt\"\r\n" +
-            "set \"COMPILER_BIN=" + WINDOWS_EDITOR_DIRECTORY + "\\compiler\\TDM-GCC-64\\bin\\\"\r\n" +
-            "if not exist \"%COMPILER_BIN%g++.exe\" (\r\n" +
-            "    for /r \"" + WINDOWS_EDITOR_DIRECTORY + "\\compiler\" %%F in (g++.exe) do set \"COMPILER_BIN=%%~dpF\"\r\n" +
-            ")\r\n" +
-            "set \"COMPILER_GCC=%COMPILER_BIN%gcc.exe\"\r\n" +
-            "set \"COMPILER_GXX=%COMPILER_BIN%g++.exe\"\r\n" +
-            "set \"PATH=%COMPILER_BIN%;%PATH%\"\r\n" +
-            "echo [Winlator IDE] Compiler bin: %COMPILER_BIN%>>\"compile_log.txt\"\r\n" +
-            "if \"%SOURCE_FILE%\"==\"\" (\r\n" +
-            "    echo [ERROR] No source file was specified.>>\"compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "pushd \"%PROJECT_DIR%\"\r\n" +
-            "if errorlevel 1 (\r\n" +
-            "    echo [ERROR] Project directory was not found: %PROJECT_DIR%>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "set \"PROJECT_PUSHED=1\"\r\n" +
-            "if not exist \"%SOURCE_FILE%\" (\r\n" +
-            "    echo [ERROR] Source file was not found: \"%SOURCE_FILE%\">>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "echo [Winlator IDE] Building \"%SOURCE_FILE%\">>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "for %%F in (\"%SOURCE_FILE%\") do set \"EXT=%%~xF\"\r\n" +
-            "if /I \"%EXT%\"==\".bat\" goto run_batch\r\n" +
-            "if /I \"%EXT%\"==\".ps1\" goto run_powershell\r\n" +
-            "if not exist \"build\\.winlator\\compile_sources.bat\" (\r\n" +
-            "    echo [ERROR] Project build files are missing. Rebuild the project from the IDE.>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "if not exist \"build\" mkdir \"build\"\r\n" +
-            "if exist \"build\\app.exe\" del /q \"build\\app.exe\"\r\n" +
-            "call \"build\\.winlator\\compile_sources.bat\"\r\n" +
-            "if errorlevel 1 goto compile_error\r\n" +
-            "\"%COMPILER_GXX%\" @build\\.winlator\\build_objects.txt @build\\.winlator\\build_linker_flags.txt -o \"build\\app.exe\" >> \"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\" 2>&1\r\n" +
-            "if errorlevel 1 goto compile_error\r\n" +
-            "echo SUCCESS>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_status.txt\"\r\n" +
-            "echo [BUILD SUCCEEDED]>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"build-only\" goto finish\r\n" +
-            "echo started>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_started.txt\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"cli\" goto run_cli\r\n" +
-            "\"build\\app.exe\" > \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\" 2>&1\r\n" +
-            "goto report_exit\r\n" +
-            "\r\n" +
-            ":run_cli\r\n" +
-            "\"build\\app.exe\" > \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\" 2>&1\r\n" +
-            "\r\n" +
-            ":report_exit\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_exit_code.txt\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":run_batch\r\n" +
-            "echo SUCCESS>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_status.txt\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"cli\" goto run_batch_cli\r\n" +
-            "call \"%SOURCE_FILE%\"\r\n" +
-            "goto run_batch_result\r\n" +
-            ":run_batch_cli\r\n" +
-            "call \"%SOURCE_FILE%\" > \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\" 2>&1\r\n" +
-            ":run_batch_result\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_exit_code.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":run_powershell\r\n" +
-            "echo SUCCESS>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_status.txt\"\r\n" +
-            "powershell -NoProfile -ExecutionPolicy Bypass -File \"%SOURCE_FILE%\" > \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\" 2>&1\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_exit_code.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":compile_error\r\n" +
-            "echo FAILED>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_status.txt\"\r\n" +
-            "echo [BUILD FAILED]>>\"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "copy /y \"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\" \"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_errors.txt\" >nul\r\n" +
-            "type \"" + WINDOWS_EDITOR_DIRECTORY + "\\compile_log.txt\"\r\n" +
-            "set \"BUILD_RESULT=1\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":finish\r\n" +
-            "if exist \"" + WINDOWS_EDITOR_DIRECTORY + "\\run_started.txt\" echo done>\"" + WINDOWS_EDITOR_DIRECTORY + "\\run_finished.txt\"\r\n" +
-            "if defined PROJECT_PUSHED popd\r\n" +
-            "exit /b %BUILD_RESULT%\r\n";
-        writeText(new File(workspaceDir, "build_and_run.bat"), script);
+        if (projectBuildManager != null && workspaceDir != null && workspaceDir.equals(editorDirectory)) {
+            projectBuildManager.ensureBuildScript();
+            return;
+        }
+        new ProjectBuildManager(workspaceDir, WINDOWS_EDITOR_DIRECTORY).ensureBuildScript();
     }
 
     private void refreshContainers() {
@@ -1633,7 +1664,11 @@ public class EditorActivity extends AppCompatActivity {
 
     private void runProject(boolean buildOnly) {
         if (containerCreationInProgress) return;
-        if (activeFile == null) return;
+        if (isExecutionLocked()) {
+            showExecutionRecoveryDialog(executionCoordinator.getSnapshot());
+            return;
+        }
+        if (activeFile == null || projectBuildManager == null || activeProject == null) return;
         if (!saveActiveFile(false)) return;
         pendingBuildOnly = buildOnly;
         boolean scriptFile = getExtension(activeFile).equals(".bat") ||
@@ -1666,7 +1701,7 @@ public class EditorActivity extends AppCompatActivity {
             createDefaultContainer();
             return;
         }
-        launchInContainer(container, nativeBuild, scriptFile);
+        launchInContainer(container, nativeBuild, scriptFile, buildOnly);
     }
 
     private boolean isCompiledSource(File file) {
@@ -1713,74 +1748,95 @@ public class EditorActivity extends AppCompatActivity {
             updateRunButton();
             boolean scriptFile = activeFile != null && (getExtension(activeFile).equals(".bat") ||
                 getExtension(activeFile).equals(".ps1"));
-            launchInContainer(container, pendingBuildOnly || !scriptFile, scriptFile);
+            boolean buildOnly = pendingBuildOnly;
+            launchInContainer(container, buildOnly || !scriptFile, scriptFile, buildOnly);
         });
     }
 
-    private void launchInContainer(Container container, boolean nativeBuild, boolean scriptFile) {
-        if (activeFile == null) return;
+    private void launchInContainer(Container container, boolean nativeBuild, boolean scriptFile,
+                                   boolean buildOnly) {
+        if (activeFile == null || projectBuildManager == null || activeProject == null) {
+            pendingBuildOnly = false;
+            return;
+        }
+        if (!nativeBuild && !scriptFile) {
+            pendingBuildOnly = false;
+            Toast.makeText(this, R.string.editor_project_entry_missing, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
+        String runMode = buildOnly ? RUN_MODE_BUILD_ONLY
+            : (graphicalMode ? "gui" : RUN_MODE_CLI);
+
+        BuildExecutionCoordinator coordinator = executionCoordinator != null
+            ? executionCoordinator : BuildExecutionCoordinator.getInstance();
+        BuildExecutionCoordinator.AcquisitionResult acquisition =
+            coordinator.beginPreparing(container.id, buildOnly, nativeBuild, runMode);
+        if (!acquisition.isAcquired()) {
+            pendingBuildOnly = false;
+            showExecutionRecoveryDialog(acquisition.getSnapshot());
+            return;
+        }
+
+        String sessionId = acquisition.getSnapshot().getSessionId();
+        ProjectBuildManager.BuildPreparationResult preparation;
         try {
-            ensureBuildScript(editorDirectory);
-            boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
-            String runMode = pendingBuildOnly ? RUN_MODE_BUILD_ONLY
-                : nativeBuild ? (graphicalMode ? "gui" : RUN_MODE_CLI)
-                : graphicalMode ? "gui" : RUN_MODE_CLI;
-            if (nativeBuild) projectBuildManager.prepare(activeProject, activeFile, runMode);
-            else projectBuildManager.prepareCommand(activeProject, activeFile, runMode);
-            if (!nativeBuild && !scriptFile) {
-                Toast.makeText(this, R.string.editor_project_entry_missing, Toast.LENGTH_LONG).show();
+            if (!clearPreviousBuildOutput()) {
+                coordinator.markPreparationFailed(sessionId,
+                    getString(R.string.editor_build_artifacts_clear_failed));
+                pendingBuildOnly = false;
                 return;
             }
+            ensureBuildScript(editorDirectory);
+            preparation = nativeBuild
+                ? projectBuildManager.prepareExecution(activeProject, activeFile, runMode)
+                : projectBuildManager.prepareCommandExecution(activeProject, activeFile, runMode);
         }
         catch (IOException e) {
+            coordinator.markPreparationFailed(sessionId, e.getMessage());
             pendingBuildOnly = false;
             Toast.makeText(this, getString(R.string.editor_write_failed) + ": " + e.getMessage(),
                 Toast.LENGTH_LONG).show();
             return;
         }
-        if (!clearPreviousBuildOutput()) {
+
+        if (nativeBuild && graphicalMode && !buildOnly) {
+            try {
+                if (containerRuntimeBridge == null) {
+                    containerRuntimeBridge = new ContainerRuntimeBridge(
+                        editorDirectory, WINDOWS_EDITOR_DIRECTORY);
+                }
+                containerRuntimeBridge.writeGraphicsDiagnostics(container, activeProject, projectRoot);
+            }
+            catch (IOException e) {
+                Toast.makeText(this,
+                    getString(R.string.editor_diagnostics_write_failed) + ": " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+            }
+        }
+
+        ProcessExecutionHandle handle = coordinator.markContainerLaunching(sessionId, preparation);
+        if (handle == null) {
+            coordinator.markPreparationFailed(sessionId, "Unable to create execution handle");
             pendingBuildOnly = false;
             return;
         }
-        boolean graphicalMode = runModeSpinner.getSelectedItemPosition() != 1;
-        if (nativeBuild && graphicalMode && !pendingBuildOnly) writeGraphicsDiagnostics(container);
 
-        Intent intent = new Intent(this, XServerDisplayActivity.class);
-        intent.putExtra("container_id", container.id);
-        intent.putExtra(EXTRA_RUN_COMMAND, "cmd.exe /c " + WINDOWS_EDITOR_DIRECTORY + "\\ide_run.bat");
-        if (nativeBuild && graphicalMode && activeProject != null &&
-            IdeProject.TYPE_RAYLIB.equals(activeProject.getProjectType())) {
-            intent.putExtra(EXTRA_RAYLIB_GRAPHICS, true);
-        }
-        if (pendingBuildOnly || !graphicalMode) {
-            intent.putExtra(EXTRA_RUN_MODE, RUN_MODE_CLI);
-        }
-        if (nativeBuild && !pendingBuildOnly) {
-            intent.putExtra(EXTRA_RUN_COMPLETION_FILE,
-                new File(editorDirectory, "run_finished.txt").getAbsolutePath());
-        }
-        startActivity(intent);
-    }
-
-    private void writeGraphicsDiagnostics(Container container) {
-        File projectDirectory = projectRoot != null ? projectRoot : editorDirectory;
-        File localOpenGl = new File(new File(projectDirectory, "build"), "opengl32.dll");
-        String diagnostics = "Graphics driver: " + container.getGraphicsDriver() + "\n" +
-            "Box64 preset: " + container.getBox64Preset() + "\n" +
-            "Executable-local opengl32.dll: " + (localOpenGl.isFile() ? "present" : "not found") + "\n" +
-            "Raylib linkage: static library (raylib.dll is not required)\n" +
-            "Raylib OpenGL context: " +
-                (activeProject != null &&
-                    IdeProject.TYPE_RAYLIB.equals(activeProject.getProjectType()) &&
-                    container.getGraphicsDriver().equals("virgl")
-                    ? "OpenGL 3.3 default (container override has priority)" : "container default") + "\n" +
-            "Run mode: graphical process in Explorer desktop\n";
+        awaitingContainerReturn = true;
         try {
-            writeText(new File(editorDirectory, "run_diagnostics.txt"), diagnostics);
+            if (containerRuntimeBridge == null) {
+                containerRuntimeBridge = new ContainerRuntimeBridge(
+                    editorDirectory, WINDOWS_EDITOR_DIRECTORY);
+            }
+            containerRuntimeBridge.launchContainerSession(
+                this, container, activeProject, preparation, nativeBuild, graphicalMode, buildOnly);
         }
-        catch (IOException e) {
-            Toast.makeText(this,
-                getString(R.string.editor_diagnostics_write_failed) + ": " + e.getMessage(),
+        catch (RuntimeException e) {
+            awaitingContainerReturn = false;
+            coordinator.markPreparationFailed(sessionId, e.getMessage());
+            pendingBuildOnly = false;
+            Toast.makeText(this, getString(R.string.editor_write_failed) + ": " + e.getMessage(),
                 Toast.LENGTH_LONG).show();
         }
     }
@@ -1813,17 +1869,12 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private boolean clearPreviousBuildOutput() {
-        String[] artifactNames = {
-            "compile_errors.txt", "compile_status.txt", "compile_log.txt",
-            "run_log.txt", "run_exit_code.txt", "run_finished.txt", "run_started.txt",
-            "run_guest_status.txt", "run_diagnostics.txt"
-        };
-        for (String artifactName : artifactNames) {
-            File artifact = new File(editorDirectory, artifactName);
-            if (artifact.exists() && !artifact.delete()) {
-                Toast.makeText(this, R.string.editor_build_artifacts_clear_failed, Toast.LENGTH_LONG).show();
-                return false;
-            }
+        boolean cleared = projectBuildManager != null
+            ? projectBuildManager.getExecutionArtifacts().clearAll()
+            : new ProjectBuildManager.IdeExecutionArtifacts(editorDirectory).clearAll();
+        if (!cleared) {
+            Toast.makeText(this, R.string.editor_build_artifacts_clear_failed, Toast.LENGTH_LONG).show();
+            return false;
         }
         return true;
     }
@@ -1834,7 +1885,84 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void updateRunButton() {
-        runButton.setEnabled(!containerCreationInProgress && activeFile != null);
+        BuildExecutionCoordinator.State state = executionCoordinator != null
+            ? executionCoordinator.getState() : BuildExecutionCoordinator.State.IDLE;
+        boolean busy = state.isActive();
+        boolean unknownLock = state == BuildExecutionCoordinator.State.UNKNOWN;
+        if (buildButton != null) {
+            buildButton.setEnabled(!containerCreationInProgress && activeFile != null &&
+                !busy && !unknownLock);
+        }
+        if (runButton != null) {
+            runButton.setEnabled(!containerCreationInProgress &&
+                (activeFile != null || busy || unknownLock));
+            if (busy) runButton.setText("STOP");
+            else if (unknownLock) runButton.setText("UNLOCK");
+            else runButton.setText(R.string.editor_toolbar_run);
+        }
+    }
+
+    private void onExecutionStateChanged(BuildExecutionCoordinator.ExecutionSnapshot snapshot) {
+        if (isFinishing() || isDestroyed()) return;
+        updateRunButton();
+        if (snapshot.getState() == BuildExecutionCoordinator.State.UNKNOWN ||
+            snapshot.getState() == BuildExecutionCoordinator.State.CANCEL_REQUESTED) {
+            pendingBuildOnly = false;
+            showExecutionStatusInConsole(snapshot);
+        }
+        else if (snapshot.getState().isTerminal()) {
+            if (editorDirectory != null) refreshBuildOutputOnResume();
+            pendingBuildOnly = false;
+        }
+    }
+
+    private void showExecutionStatusInConsole(BuildExecutionCoordinator.ExecutionSnapshot snapshot) {
+        if (snapshot == null || snapshot.getStatusMessage() == null ||
+            snapshot.getStatusMessage().isEmpty()) {
+            return;
+        }
+        outputPanel.setVisibility(View.VISIBLE);
+        updateOutputToggle(true);
+        outputLogScrollView.setVisibility(View.VISIBLE);
+        projectSettingsScrollView.setVisibility(View.GONE);
+        outputTextView.setText("[" + snapshot.getState().name() + "] " + snapshot.getStatusMessage());
+        outputTextView.setTextColor(getColor(snapshot.getState() == BuildExecutionCoordinator.State.UNKNOWN
+            ? R.color.ide_status_warning : R.color.ide_text_primary));
+    }
+
+    private void showExecutionRecoveryDialog(BuildExecutionCoordinator.ExecutionSnapshot snapshot) {
+        if (snapshot == null || executionCoordinator == null) return;
+        BuildExecutionCoordinator.State state = snapshot.getState();
+        String guestInfo = "";
+        if (snapshot.getHandle() != null) {
+            ProcessExecutionHandle.GuestProcessInfo guest = snapshot.getHandle().getGuest();
+            guestInfo = "\nGuest target: " + guest.getExecutableName() +
+                " (" + guest.getRunMode() + ")";
+        }
+        String message = "Current state: " + state.name() + "\n" +
+            snapshot.getStatusMessage() + guestInfo +
+            "\n\nPRoot/XServer will remain untouched.";
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+            .setTitle(state == BuildExecutionCoordinator.State.UNKNOWN
+                ? "Execution Lock Recovery" : "Operation In Progress")
+            .setMessage(message)
+            .setNegativeButton(R.string.cancel, null);
+
+        if (state == BuildExecutionCoordinator.State.BUILDING ||
+            state == BuildExecutionCoordinator.State.RUNNING ||
+            state == BuildExecutionCoordinator.State.PREPARING) {
+            builder.setNeutralButton("Cancel Run", (dialog, which) -> {
+                executionCoordinator.requestCancel();
+                updateRunButton();
+            });
+        }
+        builder.setPositiveButton("Release Lock", (dialog, which) -> {
+            executionCoordinator.releaseLockSafely("Lock released safely by user");
+            pendingBuildOnly = false;
+            updateRunButton();
+        });
+        builder.show();
     }
 
     private void selectOutputTab(int tab) {
@@ -1854,6 +1982,12 @@ public class EditorActivity extends AppCompatActivity {
 
     private void refreshBuildOutputOnResume() {
         try {
+            if (executionCoordinator != null &&
+                executionCoordinator.getState() == BuildExecutionCoordinator.State.UNKNOWN) {
+                pendingBuildOnly = false;
+                showExecutionStatusInConsole(executionCoordinator.getSnapshot());
+                return;
+            }
             if (hasCompilationErrors()) {
                 pendingBuildOnly = false;
                 selectOutputTab(0);
@@ -1863,7 +1997,8 @@ public class EditorActivity extends AppCompatActivity {
                     new File(editorDirectory, "run_log.txt").length() > 0) {
                 selectOutputTab(1);
             }
-            else if (pendingBuildOnly) {
+            else if (pendingBuildOnly ||
+                (executionCoordinator != null && executionCoordinator.getSnapshot().isBuildOnly())) {
                 pendingBuildOnly = false;
                 selectOutputTab(0);
             }
@@ -1880,6 +2015,9 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private boolean hasCompilationErrors() throws IOException {
+        if (projectBuildManager != null) {
+            return projectBuildManager.getExecutionArtifacts().readMarkers().hasCompileErrorsDetected();
+        }
         File statusFile = new File(editorDirectory, "compile_status.txt");
         if (statusFile.isFile()) {
             String status = readText(statusFile).trim();
