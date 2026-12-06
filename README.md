@@ -73,19 +73,43 @@ Consulta la presentacion y novedades del proyecto en [Ray Winlator IDE Web](http
 
 ## Capturas de pantalla
 
-<p align="center">
-  <img src="docs/images/01_editor_workspace.png" width="30%" alt="Editor principal con tema oscuro y pestañas con iconos">
-  <img src="docs/images/06_menu_lateral.png" width="30%" alt="Explorador lateral de archivos y exportación ZIP">
-  <img src="docs/images/02_modo_inmersivo.png" width="30%" alt="Edición a pantalla completa con controles flotantes">
-</p>
+### Interfaz del IDE, edición y gestión de proyectos
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/01_editor_workspace.png" alt="Editor principal con tema oscuro, pestañas y registro de ejecución Raylib"><br>
+      <sub><b>Editor y diagnóstico:</b> pestañas con iconos por tipo de archivo y salida de ejecución en tiempo real.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/06_menu_lateral.png" alt="Panel lateral de archivos del proyecto geometryG"><br>
+      <sub><b>Explorador de proyecto:</b> árbol de fuentes/recursos y acciones rápidas de importación y exportación.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/02_modo_inmersivo.png" alt="Modo inmersivo a pantalla completa con controles flotantes de fuente"><br>
+      <sub><b>Modo pantalla completa:</b> edición sin distracciones con ajuste flotante de tamaño de fuente (A- / A+).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/03_build_succeeded.png" alt="Ejecución en modo consola y código de salida 0"><br>
+      <sub><b>Ejecución en consola:</b> salida estándar del programa y código de retorno directamente en el panel inferior.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/05_export_zip.png" alt="Exportación de proyecto a archivo ZIP desde Android SAF"><br>
+      <sub><b>Exportación ZIP:</b> empaquetado limpio del proyecto (<code>geometryG.zip</code>) mediante el selector de Android.</sub>
+    </td>
+    <td align="center" width="33%">
+      <sub><i>Todos los proyectos se organizan en <code>Descargas/WinlatorIDE/projects/</code> con soporte para C, C++, Raylib y Win32 GUI.</i></sub>
+    </td>
+  </tr>
+</table>
+
+### Ejecución gráfica en sesión XServer (Raylib)
 
 <p align="center">
-  <img src="docs/images/03_build_succeeded.png" width="30%" alt="Compilación y salida de consola">
-  <img src="docs/images/05_export_zip.png" width="30%" alt="Exportador de proyectos a ZIP">
-</p>
-
-<p align="center">
-  <img src="docs/images/04_raylib_runtime.png" width="85%" alt="Ejecución gráfica real de Geometry G (Raylib) en sesión XServer">
+  <img src="docs/images/04_raylib_runtime.png" width="92%" alt="Ejecución gráfica de Geometry G compilado con Raylib dentro de Winlator"><br>
+  <sub><b>Geometry G (Raylib):</b> aplicación gráfica C++ compilada con TDM-GCC 9.2.0 y ejecutada en el escritorio Explorer de Winlator.</sub>
 </p>
 
 ---
