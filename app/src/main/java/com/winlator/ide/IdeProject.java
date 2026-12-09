@@ -29,6 +29,7 @@ public final class IdeProject {
     private String linkerFlags = "";
     private String projectType = TYPE_CONSOLE;
     private String runMode = "cli";
+    private int buildTimeoutSeconds = 180;
 
     private IdeProject(File rootDirectory, String name) {
         this.rootDirectory = rootDirectory;
@@ -45,7 +46,8 @@ public final class IdeProject {
         IdeProject project = new IdeProject(rootDirectory, defaultName);
         if (metadata.isFile()) {
             try {
-                JSONObject json = new JSONObject(readText(metadata));
+                String text = IdeFileUtils.readText(metadata);
+                JSONObject json = new JSONObject(text);
                 project.name = json.optString("name", defaultName);
                 String entryPoint = normalizeRelativePath(json.optString("entryPoint", ""));
                 if (!entryPoint.isEmpty() && new File(rootDirectory, entryPoint).isFile()) {
@@ -56,6 +58,7 @@ public final class IdeProject {
                 project.linkerFlags = json.optString("linkerFlags", "");
                 project.projectType = normalizeProjectType(json.optString("projectType", TYPE_CONSOLE));
                 project.runMode = "gui".equalsIgnoreCase(json.optString("runMode", "cli")) ? "gui" : "cli";
+                project.buildTimeoutSeconds = Math.max(0, json.optInt("buildTimeoutSeconds", 180));
 
                 JSONArray directories = json.optJSONArray("includeDirs");
                 if (directories != null) {
@@ -88,6 +91,7 @@ public final class IdeProject {
             json.put("linkerFlags", linkerFlags);
             json.put("projectType", projectType);
             json.put("runMode", runMode);
+            json.put("buildTimeoutSeconds", buildTimeoutSeconds);
             metadataText = json.toString(2);
         }
         catch (JSONException e) {
@@ -182,6 +186,18 @@ public final class IdeProject {
         this.runMode = "gui".equalsIgnoreCase(runMode) ? "gui" : "cli";
     }
 
+    public int getBuildTimeoutSeconds() {
+        return buildTimeoutSeconds;
+    }
+
+    public void setBuildTimeoutSeconds(int buildTimeoutSeconds) {
+        this.buildTimeoutSeconds = Math.max(0, buildTimeoutSeconds);
+    }
+
+    public long getBuildTimeoutMs() {
+        return buildTimeoutSeconds <= 0 ? 0L : buildTimeoutSeconds * 1000L;
+    }
+
     public File getEntryPointFile() {
         return entryPoint.isEmpty() ? null : new File(rootDirectory, entryPoint);
     }
@@ -262,16 +278,5 @@ public final class IdeProject {
 
     private static String relativePath(File root, File file) {
         return root.toURI().relativize(file.toURI()).getPath();
-    }
-
-    private static String readText(File file) throws IOException {
-        StringBuilder text = new StringBuilder();
-        try (InputStreamReader reader = new InputStreamReader(
-            new FileInputStream(file), StandardCharsets.UTF_8)) {
-            char[] buffer = new char[4096];
-            int count;
-            while ((count = reader.read(buffer)) != -1) text.append(buffer, 0, count);
-        }
-        return text.toString();
     }
 }

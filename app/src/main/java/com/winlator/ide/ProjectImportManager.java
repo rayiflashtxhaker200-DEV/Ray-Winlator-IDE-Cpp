@@ -32,6 +32,11 @@ public final class ProjectImportManager {
     }
 
     public IdeProject createProject(String requestedName, String defaultSource) throws IOException {
+        return createProject(requestedName, IdeProject.TYPE_CONSOLE, "cli", "", defaultSource);
+    }
+
+    public IdeProject createProject(String requestedName, String projectType, String runMode,
+                                    String linkerFlags, String defaultSource) throws IOException {
         ensureProjectsDirectory();
         File projectDirectory = createUniqueProjectDirectory(requestedName);
         try {
@@ -48,6 +53,11 @@ public final class ProjectImportManager {
             IdeProject project = IdeProject.loadOrCreate(projectDirectory, projectDirectory.getName());
             project.setName(projectDirectory.getName());
             project.setEntryPoint("src/main.cpp");
+            project.setProjectType(projectType);
+            project.setRunMode(runMode);
+            if (linkerFlags != null && !linkerFlags.trim().isEmpty()) {
+                project.setLinkerFlags(linkerFlags);
+            }
             project.save();
             return project;
         }

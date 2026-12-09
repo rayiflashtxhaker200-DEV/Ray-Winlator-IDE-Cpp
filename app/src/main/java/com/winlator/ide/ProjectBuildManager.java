@@ -5,8 +5,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -15,195 +16,33 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.winlator.core.FileUtils;
-
+/**
+ * Plans and prepares incremental C/C++ builds, resource synchronization, and script execution.
+ */
 public final class ProjectBuildManager {
-    public static final class ExecutionMarkers {
-        private final String compileStatus;
-        private final boolean compileErrorsDetected;
-        private final boolean runStarted;
-        private final boolean runFinished;
-        private final String runExitCodeText;
-        private final Integer runExitCode;
-        private final boolean runLogNonEmpty;
-        private final boolean executionErrorDetected;
+    public static final class CompileUnit {
+        public final File sourceFile;
+        public final File objectFile;
+        public final String relativeSource;
+        public final String objectRelative;
+        public final String windowsSource;
+        public final String windowsObject;
+        public final String windowsDep;
+        public final boolean cSource;
+        public final boolean needsCompile;
 
-        public ExecutionMarkers(String compileStatus, boolean compileErrorsDetected,
-                                boolean runStarted, boolean runFinished,
-                                String runExitCodeText, Integer runExitCode,
-                                boolean runLogNonEmpty, boolean executionErrorDetected) {
-            this.compileStatus = compileStatus;
-            this.compileErrorsDetected = compileErrorsDetected;
-            this.runStarted = runStarted;
-            this.runFinished = runFinished;
-            this.runExitCodeText = runExitCodeText;
-            this.runExitCode = runExitCode;
-            this.runLogNonEmpty = runLogNonEmpty;
-            this.executionErrorDetected = executionErrorDetected;
-        }
-
-        public String getCompileStatus() {
-            return compileStatus;
-        }
-
-        public boolean isCompileSuccess() {
-            return "SUCCESS".equalsIgnoreCase(compileStatus);
-        }
-
-        public boolean isCompileFailed() {
-            return "FAILED".equalsIgnoreCase(compileStatus);
-        }
-
-        public boolean isCompileRunning() {
-            return "RUNNING".equalsIgnoreCase(compileStatus);
-        }
-
-        public boolean hasCompileErrorsDetected() {
-            return compileErrorsDetected;
-        }
-
-        public boolean isRunStarted() {
-            return runStarted;
-        }
-
-        public boolean isRunFinished() {
-            return runFinished;
-        }
-
-        public String getRunExitCodeText() {
-            return runExitCodeText;
-        }
-
-        public Integer getRunExitCode() {
-            return runExitCode;
-        }
-
-        public boolean isRunLogNonEmpty() {
-            return runLogNonEmpty;
-        }
-
-        public boolean hasExecutionErrorDetected() {
-            return executionErrorDetected;
-        }
-    }
-
-    public static final class IdeExecutionArtifacts {
-        private final File editorDirectory;
-        private final File compileErrorsFile;
-        private final File compileStatusFile;
-        private final File compileLogFile;
-        private final File runLogFile;
-        private final File runExitCodeFile;
-        private final File runStartedFile;
-        private final File runFinishedFile;
-        private final File runDiagnosticsFile;
-        private final File runGuestStatusFile;
-
-        public IdeExecutionArtifacts(File editorDirectory) {
-            this.editorDirectory = editorDirectory;
-            this.compileErrorsFile = new File(editorDirectory, "compile_errors.txt");
-            this.compileStatusFile = new File(editorDirectory, "compile_status.txt");
-            this.compileLogFile = new File(editorDirectory, "compile_log.txt");
-            this.runLogFile = new File(editorDirectory, "run_log.txt");
-            this.runExitCodeFile = new File(editorDirectory, "run_exit_code.txt");
-            this.runStartedFile = new File(editorDirectory, "run_started.txt");
-            this.runFinishedFile = new File(editorDirectory, "run_finished.txt");
-            this.runDiagnosticsFile = new File(editorDirectory, "run_diagnostics.txt");
-            this.runGuestStatusFile = new File(editorDirectory, "run_guest_status.txt");
-        }
-
-        public File getEditorDirectory() {
-            return editorDirectory;
-        }
-
-        public File getCompileErrorsFile() {
-            return compileErrorsFile;
-        }
-
-        public File getCompileStatusFile() {
-            return compileStatusFile;
-        }
-
-        public File getCompileLogFile() {
-            return compileLogFile;
-        }
-
-        public File getRunLogFile() {
-            return runLogFile;
-        }
-
-        public File getRunExitCodeFile() {
-            return runExitCodeFile;
-        }
-
-        public File getRunStartedFile() {
-            return runStartedFile;
-        }
-
-        public File getRunFinishedFile() {
-            return runFinishedFile;
-        }
-
-        public File getRunDiagnosticsFile() {
-            return runDiagnosticsFile;
-        }
-
-        public File getRunGuestStatusFile() {
-            return runGuestStatusFile;
-        }
-
-        public boolean clearAll() {
-            File[] files = {
-                compileErrorsFile, compileStatusFile, compileLogFile,
-                runLogFile, runExitCodeFile, runFinishedFile, runStartedFile,
-                runGuestStatusFile, runDiagnosticsFile
-            };
-            for (File artifact : files) {
-                if (artifact.exists() && !artifact.delete()) return false;
-            }
-            return true;
-        }
-
-        public ExecutionMarkers readMarkers() throws IOException {
-            String compileStatus = compileStatusFile.isFile() ? readText(compileStatusFile).trim() : "";
-            boolean compileErrors = hasCompilationErrors(compileStatus);
-            boolean runStarted = runStartedFile.isFile();
-            boolean runFinished = runFinishedFile.isFile();
-            String exitCodeText = runExitCodeFile.isFile() ? readText(runExitCodeFile).trim() : "";
-            Integer parsedExitCode = null;
-            if (!exitCodeText.isEmpty()) {
-                try {
-                    parsedExitCode = Integer.parseInt(exitCodeText);
-                }
-                catch (NumberFormatException ignored) {}
-            }
-            boolean runLogNonEmpty = runLogFile.isFile() && runLogFile.length() > 0;
-            boolean executionError = hasExecutionErrors(exitCodeText);
-            return new ExecutionMarkers(
-                compileStatus, compileErrors, runStarted, runFinished,
-                exitCodeText, parsedExitCode, runLogNonEmpty, executionError);
-        }
-
-        private boolean hasCompilationErrors(String compileStatus) throws IOException {
-            if ("FAILED".equalsIgnoreCase(compileStatus) || "RUNNING".equalsIgnoreCase(compileStatus)) {
-                return true;
-            }
-            if ("SUCCESS".equalsIgnoreCase(compileStatus)) return false;
-
-            File errorFile = compileLogFile.isFile() ? compileLogFile : compileErrorsFile;
-            if (!errorFile.isFile()) return false;
-            String errors = readText(errorFile).toLowerCase(Locale.ROOT);
-            return errors.contains("[error]") || errors.contains("[build failed]") ||
-                errors.contains("error:") || errors.contains("fatal error:") ||
-                errors.contains("undefined reference");
-        }
-
-        private boolean hasExecutionErrors(String exitCodeText) throws IOException {
-            if (!exitCodeText.isEmpty() && !"0".equals(exitCodeText)) return true;
-            if (!runLogFile.isFile()) return false;
-            String output = readText(runLogFile).toLowerCase(Locale.ROOT);
-            return output.contains("glfw: error:") || output.contains("failed to initialize window") ||
-                output.contains("wgl: failed to set pixel format") || output.contains("invalid window handle");
+        CompileUnit(File sourceFile, File objectFile, String relativeSource, String objectRelative,
+                    String windowsSource, String windowsObject, String windowsDep,
+                    boolean cSource, boolean needsCompile) {
+            this.sourceFile = sourceFile;
+            this.objectFile = objectFile;
+            this.relativeSource = relativeSource;
+            this.objectRelative = objectRelative;
+            this.windowsSource = windowsSource;
+            this.windowsObject = windowsObject;
+            this.windowsDep = windowsDep;
+            this.cSource = cSource;
+            this.needsCompile = needsCompile;
         }
     }
 
@@ -215,11 +54,46 @@ public final class ProjectBuildManager {
         private final String initialGuestExecutable;
         private final String targetGuestExecutable;
         private final IdeExecutionArtifacts artifacts;
+        private final int compiledUnitCount;
+        private final int skippedUnitCount;
+        private final boolean runningExistingBuild;
+        private final boolean executableOutdated;
 
         public BuildPreparationResult(File outputBinary, boolean nativeBuild, String runMode,
                                       ProcessExecutionHandle.GuestRole initialGuestRole,
                                       String initialGuestExecutable, String targetGuestExecutable,
                                       IdeExecutionArtifacts artifacts) {
+            this(outputBinary, nativeBuild, runMode, initialGuestRole,
+                initialGuestExecutable, targetGuestExecutable, artifacts, 0, 0, false);
+        }
+
+        public BuildPreparationResult(File outputBinary, boolean nativeBuild, String runMode,
+                                      ProcessExecutionHandle.GuestRole initialGuestRole,
+                                      String initialGuestExecutable, String targetGuestExecutable,
+                                      IdeExecutionArtifacts artifacts,
+                                      int compiledUnitCount, int skippedUnitCount) {
+            this(outputBinary, nativeBuild, runMode, initialGuestRole,
+                initialGuestExecutable, targetGuestExecutable, artifacts,
+                compiledUnitCount, skippedUnitCount, false);
+        }
+
+        public BuildPreparationResult(File outputBinary, boolean nativeBuild, String runMode,
+                                      ProcessExecutionHandle.GuestRole initialGuestRole,
+                                      String initialGuestExecutable, String targetGuestExecutable,
+                                      IdeExecutionArtifacts artifacts,
+                                      int compiledUnitCount, int skippedUnitCount,
+                                      boolean runningExistingBuild) {
+            this(outputBinary, nativeBuild, runMode, initialGuestRole,
+                initialGuestExecutable, targetGuestExecutable, artifacts,
+                compiledUnitCount, skippedUnitCount, runningExistingBuild, false);
+        }
+
+        public BuildPreparationResult(File outputBinary, boolean nativeBuild, String runMode,
+                                      ProcessExecutionHandle.GuestRole initialGuestRole,
+                                      String initialGuestExecutable, String targetGuestExecutable,
+                                      IdeExecutionArtifacts artifacts,
+                                      int compiledUnitCount, int skippedUnitCount,
+                                      boolean runningExistingBuild, boolean executableOutdated) {
             this.outputBinary = outputBinary;
             this.nativeBuild = nativeBuild;
             this.runMode = runMode;
@@ -227,6 +101,10 @@ public final class ProjectBuildManager {
             this.initialGuestExecutable = initialGuestExecutable;
             this.targetGuestExecutable = targetGuestExecutable;
             this.artifacts = artifacts;
+            this.compiledUnitCount = compiledUnitCount;
+            this.skippedUnitCount = skippedUnitCount;
+            this.runningExistingBuild = runningExistingBuild;
+            this.executableOutdated = executableOutdated;
         }
 
         public File getOutputBinary() {
@@ -256,25 +134,76 @@ public final class ProjectBuildManager {
         public IdeExecutionArtifacts getArtifacts() {
             return artifacts;
         }
+
+        public int getCompiledUnitCount() {
+            return compiledUnitCount;
+        }
+
+        public int getSkippedUnitCount() {
+            return skippedUnitCount;
+        }
+
+        public boolean isRunningExistingBuild() {
+            return runningExistingBuild;
+        }
+
+        public boolean isExecutableOutdated() {
+            return executableOutdated;
+        }
     }
+
+    private static final long TIMESTAMP_TOLERANCE_MS = 1000L;
 
     private final File editorDirectory;
     private final String windowsEditorDirectory;
+    private final BuildScriptGenerator scriptGenerator;
 
     public ProjectBuildManager(File editorDirectory, String windowsEditorDirectory) {
         this.editorDirectory = editorDirectory;
         this.windowsEditorDirectory = windowsEditorDirectory;
+        this.scriptGenerator = new BuildScriptGenerator(editorDirectory, windowsEditorDirectory);
     }
 
     public IdeExecutionArtifacts getExecutionArtifacts() {
         return new IdeExecutionArtifacts(editorDirectory);
     }
 
+    public void ensureBuildScript() throws IOException {
+        scriptGenerator.ensureBuildScript();
+    }
+
+    public boolean cleanBuild(IdeProject project) throws IOException {
+        if (project == null) return false;
+        File projectRoot = project.getRootDirectory().getCanonicalFile();
+        File buildDirectory = new File(projectRoot, "build");
+        if (!buildDirectory.exists()) return true;
+
+        boolean ok = true;
+        File appExe = new File(buildDirectory, "app.exe");
+        if (appExe.exists() && !appExe.delete()) ok = false;
+
+        File internalDir = new File(buildDirectory, ".winlator");
+        File objectsDir = new File(internalDir, "objects");
+        if (objectsDir.exists() && !deleteRecursively(objectsDir)) ok = false;
+        File depsDir = new File(internalDir, "deps");
+        if (depsDir.exists() && !deleteRecursively(depsDir)) ok = false;
+
+        for (String name : new String[]{
+            "build_fingerprint.txt", "skip_link.flag", "compile_sources.bat",
+            "build_objects.txt", "build_flags.txt", "build_c_flags.txt", "build_linker_flags.txt"
+        }) {
+            File file = new File(internalDir, name);
+            if (file.exists() && !file.delete()) ok = false;
+        }
+        return ok;
+    }
+
     public File prepare(IdeProject project, File activeFile, String runMode) throws IOException {
         return prepareExecution(project, activeFile, runMode).getOutputBinary();
     }
 
-    public BuildPreparationResult prepareExecution(IdeProject project, File activeFile, String runMode) throws IOException {
+    public BuildPreparationResult prepareExecution(IdeProject project, File activeFile, String runMode)
+        throws IOException {
         File projectRoot = project.getRootDirectory().getCanonicalFile();
         File editorRoot = editorDirectory.getCanonicalFile();
         String editorPrefix = editorRoot.getPath() + File.separator;
@@ -299,56 +228,108 @@ public final class ProjectBuildManager {
 
         String compilerFlags = project.getCompilerFlags();
         if (compilerFlags.trim().isEmpty()) compilerFlags = "-std=c++17 -O2";
-        String cCompilerFlags = compilerFlags.replaceAll(
-            "(?i)(^|\\s)-std=(?:gnu\\+\\+|c\\+\\+)\\S*", " ").trim();
-        writeCompilerFlags(new File(internalDirectory, "build_flags.txt"), project,
-            compilerFlags);
-        writeCompilerFlags(new File(internalDirectory, "build_c_flags.txt"), project,
-            cCompilerFlags);
+        String cCompilerFlags = sanitizeCCompilerFlags(compilerFlags);
+        BuildScriptGenerator.writeText(
+            new File(internalDirectory, "build_flags.txt"),
+            buildCompilerFlagsText(project, compilerFlags));
+        BuildScriptGenerator.writeText(
+            new File(internalDirectory, "build_c_flags.txt"),
+            buildCompilerFlagsText(project, cCompilerFlags));
+
         String linkerFlags = project.getLinkerFlags();
         if (linkerFlags.trim().isEmpty() && IdeProject.TYPE_RAYLIB.equals(project.getProjectType())) {
             linkerFlags = "-L. -lraylib -lopengl32 -lgdi32 -lwinmm";
         }
-        writeLinkerFlags(new File(internalDirectory, "build_linker_flags.txt"), linkerFlags);
+        BuildScriptGenerator.writeText(
+            new File(internalDirectory, "build_linker_flags.txt"),
+            linkerFlags == null ? "" : linkerFlags.trim().replace('\\', '/') + "\n");
 
-        File objectsResponse = new File(internalDirectory, "build_objects.txt");
-        StringBuilder compileCommands = new StringBuilder("@echo off\r\n");
-        StringBuilder objectArguments = new StringBuilder();
+        String fingerprint = computeBuildFingerprint(
+            projectRoot, project, compilerFlags, cCompilerFlags, linkerFlags, sources);
+        File fingerprintFile = new File(internalDirectory, "build_fingerprint.txt");
+        boolean fingerprintMatches = fingerprintFile.isFile() &&
+            fingerprint.equals(readText(fingerprintFile).trim());
+        long newestHeaderTimestamp = findNewestHeaderTimestamp(projectRoot);
+
+        ArrayList<CompileUnit> units = new ArrayList<>();
+        int compiledCount = 0;
+        int skippedCount = 0;
+        long newestObjectTimestamp = 0L;
         for (File source : sources) {
             String relativeSource = relativePath(projectRoot, source);
-            String objectRelative = "build/.winlator/objects/" + relativeSource + ".o";
             if (relativeSource.contains("%") || relativeSource.contains("\"")) {
                 throw new IOException("Source paths containing percent signs or quotes cannot be compiled");
             }
+            String objectRelative = "build/.winlator/objects/" + relativeSource + ".o";
             File objectFile = new File(projectRoot, objectRelative);
             File objectParent = objectFile.getParentFile();
-            if (!objectParent.isDirectory() && !objectParent.mkdirs()) {
+            if (objectParent != null && !objectParent.isDirectory() && !objectParent.mkdirs()) {
                 throw new IOException("Unable to create object output directory");
             }
-            String windowsSource = toWindowsRelativePath(relativeSource);
-            String windowsObject = toWindowsRelativePath(objectRelative);
+
+            String depRelative = "build/.winlator/deps/" + relativeSource + ".d";
+            File depFile = new File(projectRoot, depRelative);
+            File depParent = depFile.getParentFile();
+            if (depParent != null && !depParent.isDirectory() && !depParent.mkdirs()) {
+                throw new IOException("Unable to create dependency output directory");
+            }
+
             boolean cSource = source.getName().toLowerCase(Locale.ROOT).endsWith(".c");
-            String responseFile = cSource
-                ? "build\\.winlator\\build_c_flags.txt"
-                : "build\\.winlator\\build_flags.txt";
-            String compiler = cSource ? "%COMPILER_GCC%" : "%COMPILER_GXX%";
-            compileCommands.append('"').append(compiler).append("\" @")
-                .append(responseFile).append(" -c \"").append(windowsSource)
-                .append("\" -o \"").append(windowsObject)
-                .append("\" >> \"").append(windowsEditorDirectory)
-                .append("\\compile_log.txt\" 2>&1\r\n")
-                .append("if errorlevel 1 exit /b 1\r\n");
-            objectArguments.append(responseQuote(objectRelative)).append('\n');
+            boolean upToDate = fingerprintMatches && isObjectUpToDate(
+                projectRoot, source, objectFile, depFile, newestHeaderTimestamp);
+            if (upToDate) {
+                skippedCount++;
+                newestObjectTimestamp = Math.max(newestObjectTimestamp, objectFile.lastModified());
+            }
+            else {
+                compiledCount++;
+            }
+
+            units.add(new CompileUnit(
+                source,
+                objectFile,
+                relativeSource,
+                objectRelative,
+                toWindowsRelativePath(relativeSource),
+                toWindowsRelativePath(objectRelative),
+                toWindowsRelativePath(depRelative),
+                cSource,
+                !upToDate));
         }
-        writeText(new File(internalDirectory, "compile_sources.bat"), compileCommands.toString());
-        writeText(objectsResponse, objectArguments.toString());
-        writeText(new File(internalDirectory, "build_sources.txt"),
+
+        BuildScriptGenerator.writeText(fingerprintFile, fingerprint + "\n");
+        scriptGenerator.writeCompileSourcesScript(internalDirectory, units);
+        BuildScriptGenerator.writeText(
+            new File(internalDirectory, "build_sources.txt"),
             sourcesToText(projectRoot, sources));
+
+        File outputBinary = new File(projectRoot, "build/app.exe");
+        File skipBuildFlag = new File(internalDirectory, "skip_build.flag");
+        boolean runExistingBuild = !"build-only".equalsIgnoreCase(runMode) &&
+            outputBinary.isFile() && outputBinary.length() > 0;
+        if (runExistingBuild) {
+            BuildScriptGenerator.writeText(skipBuildFlag, "skip\n");
+        }
+        else if (skipBuildFlag.exists()) {
+            skipBuildFlag.delete();
+        }
+        File skipLinkFlag = new File(internalDirectory, "skip_link.flag");
+        boolean canSkipLink = fingerprintMatches &&
+            compiledCount == 0 &&
+            outputBinary.isFile() &&
+            outputBinary.length() > 0 &&
+            newestObjectTimestamp <= outputBinary.lastModified();
+        if (canSkipLink) {
+            BuildScriptGenerator.writeText(skipLinkFlag, "skip\n");
+        }
+        else if (skipLinkFlag.exists()) {
+            skipLinkFlag.delete();
+        }
 
         File entryForLog = activeFile != null && isInside(projectRoot, activeFile)
             && isSourceFile(activeFile) ? activeFile : entryPoint;
         writeCommandFiles(projectRoot, editorRoot, entryForLog, runMode, entryPoint);
-        File outputBinary = new File(projectRoot, "build/app.exe");
+
         boolean allCSources = true;
         for (File source : sources) {
             if (!source.getName().toLowerCase(Locale.ROOT).endsWith(".c")) {
@@ -360,15 +341,152 @@ public final class ProjectBuildManager {
             ? ProcessExecutionHandle.GuestRole.COMPILER_C
             : ProcessExecutionHandle.GuestRole.COMPILER_CPP;
         String initialExecutable = allCSources ? "gcc.exe" : "g++.exe";
+        boolean executableOutdated = runExistingBuild &&
+            isExecutableOutdated(projectRoot, outputBinary, sources, newestHeaderTimestamp, fingerprintMatches);
         return new BuildPreparationResult(
             outputBinary, true, runMode, initialRole, initialExecutable, "app.exe",
-            getExecutionArtifacts());
+            getExecutionArtifacts(), compiledCount, skippedCount, runExistingBuild, executableOutdated);
+    }
+
+    public void prepareCommand(IdeProject project, File activeFile, String runMode) throws IOException {
+        prepareCommandExecution(project, activeFile, runMode);
+    }
+
+    public BuildPreparationResult prepareCommandExecution(IdeProject project, File activeFile, String runMode)
+        throws IOException {
+        File projectRoot = project.getRootDirectory().getCanonicalFile();
+        File editorRoot = editorDirectory.getCanonicalFile();
+        String editorPrefix = editorRoot.getPath() + File.separator;
+        if (!projectRoot.equals(editorRoot) && !projectRoot.getPath().startsWith(editorPrefix)) {
+            throw new IOException("Project directory is outside the Winlator IDE workspace");
+        }
+        writeCommandFiles(projectRoot, editorRoot, activeFile, runMode,
+            project.getEntryPointFile());
+        boolean isPowerShell = activeFile != null &&
+            activeFile.getName().toLowerCase(Locale.ROOT).endsWith(".ps1");
+        ProcessExecutionHandle.GuestRole guestRole = isPowerShell
+            ? ProcessExecutionHandle.GuestRole.POWERSHELL_SCRIPT
+            : ProcessExecutionHandle.GuestRole.BATCH_SCRIPT;
+        String executable = isPowerShell ? "powershell.exe" : "cmd.exe";
+        return new BuildPreparationResult(
+            null, false, runMode, guestRole, executable, executable, getExecutionArtifacts());
+    }
+
+    static String sanitizeCCompilerFlags(String compilerFlags) {
+        if (compilerFlags == null) return "";
+        String sanitized = compilerFlags
+            .replaceAll("(?i)(^|\\s)-std=(?:gnu\\+\\+|c\\+\\+)\\S*", " ")
+            .replaceAll("(?i)(^|\\s)-(?:fno-exceptions|fexceptions|fno-rtti|frtti|Weffc\\+\\+|Wold-style-cast|Woverloaded-virtual)(?=\\s|$)", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+        return sanitized;
+    }
+
+    private boolean isObjectUpToDate(File projectRoot, File source, File objectFile,
+                                     File depFile, long newestHeaderTimestamp) {
+        if (!objectFile.isFile() || objectFile.length() == 0) return false;
+        long objectModified = objectFile.lastModified();
+        if (source.lastModified() > objectModified) return false;
+        if (depFile != null && depFile.isFile()) {
+            List<File> deps = parseDepFileDependencies(projectRoot, depFile);
+            if (!deps.isEmpty()) {
+                for (File dep : deps) {
+                    if (!dep.isFile() || dep.lastModified() > objectModified) return false;
+                }
+                return true;
+            }
+        }
+        return newestHeaderTimestamp <= objectModified;
+    }
+
+    static List<File> parseDepFileDependencies(File projectRoot, File depFile) {
+        List<File> deps = new ArrayList<>();
+        try {
+            String content = IdeFileUtils.readText(depFile);
+            if (content.isEmpty()) return deps;
+            String joined = content.replace("\\\r\n", " ").replace("\\\n", " ");
+            int colonIndex = joined.indexOf(':');
+            if (colonIndex < 0) return deps;
+            String rhs = joined.substring(colonIndex + 1).trim();
+            String[] tokens = rhs.split("\\s+");
+            for (String token : tokens) {
+                String clean = token.trim();
+                if (clean.isEmpty()) continue;
+                String normalized = clean.replace('\\', '/');
+                File f = new File(projectRoot, normalized);
+                if (f.isFile()) deps.add(f);
+            }
+        }
+        catch (IOException ignored) {}
+        return deps;
+    }
+
+    private boolean isExecutableOutdated(File projectRoot, File outputBinary,
+                                         List<File> sources, long newestHeaderTimestamp,
+                                         boolean fingerprintMatches) {
+        if (!fingerprintMatches) return true;
+        long exeModified = outputBinary.lastModified();
+        if (newestHeaderTimestamp > exeModified) return true;
+        for (File source : sources) {
+            if (source.lastModified() > exeModified) return true;
+        }
+        File projectJson = new File(projectRoot, "project.json");
+        return projectJson.isFile() && projectJson.lastModified() > exeModified;
+    }
+
+    private long findNewestHeaderTimestamp(File projectRoot) {
+        long[] newest = {0L};
+        scanHeaderTimestamps(projectRoot, newest);
+        return newest[0];
+    }
+
+    private void scanHeaderTimestamps(File directory, long[] newest) {
+        File[] children = directory.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                if (!isIgnoredDirectory(child.getName())) scanHeaderTimestamps(child, newest);
+            }
+            else if (isHeaderFile(child)) {
+                long modified = child.lastModified();
+                if (modified > newest[0]) newest[0] = modified;
+            }
+        }
+    }
+
+    private String computeBuildFingerprint(File projectRoot, IdeProject project,
+                                           String compilerFlags, String cCompilerFlags,
+                                           String linkerFlags, List<File> sources)
+        throws IOException {
+        StringBuilder raw = new StringBuilder();
+        raw.append("type=").append(project.getProjectType()).append('\n');
+        raw.append("cxx=").append(compilerFlags).append('\n');
+        raw.append("c=").append(cCompilerFlags).append('\n');
+        raw.append("ld=").append(linkerFlags == null ? "" : linkerFlags.trim()).append('\n');
+        for (String includeDir : project.getIncludeDirs()) {
+            raw.append("inc=").append(includeDir).append('\n');
+        }
+        for (File source : sources) {
+            raw.append("src=").append(relativePath(projectRoot, source)).append('\n');
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(raw.toString().getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(String.format(Locale.ROOT, "%02x", b));
+            }
+            return hex.toString();
+        }
+        catch (NoSuchAlgorithmException e) {
+            return Integer.toHexString(raw.toString().hashCode());
+        }
     }
 
     private void copyOpenGlRuntime(File projectRoot, File buildDirectory) throws IOException {
         File source = new File(projectRoot, "opengl32.dll");
-        if (source.isFile() && !FileUtils.copy(source, new File(buildDirectory, "opengl32.dll"))) {
-            throw new IOException("Unable to copy project opengl32.dll beside the executable");
+        if (source.isFile()) {
+            copyFileIfChanged(source, new File(buildDirectory, "opengl32.dll"));
         }
     }
 
@@ -418,9 +536,7 @@ public final class ProjectBuildManager {
                 copyResourceDirectory(projectRoot, child, destination, visitedDirectories);
             }
             else if (child.isFile()) {
-                if (!FileUtils.copy(child, destination)) {
-                    throw new IOException("Unable to copy project resource: " + child);
-                }
+                copyFileIfChanged(child, destination);
             }
             else {
                 throw new IOException("Unsupported project resource: " + child);
@@ -428,143 +544,25 @@ public final class ProjectBuildManager {
         }
     }
 
-    public void prepareCommand(IdeProject project, File activeFile, String runMode) throws IOException {
-        prepareCommandExecution(project, activeFile, runMode);
-    }
-
-    public BuildPreparationResult prepareCommandExecution(IdeProject project, File activeFile, String runMode) throws IOException {
-        File projectRoot = project.getRootDirectory().getCanonicalFile();
-        File editorRoot = editorDirectory.getCanonicalFile();
-        String editorPrefix = editorRoot.getPath() + File.separator;
-        if (!projectRoot.equals(editorRoot) && !projectRoot.getPath().startsWith(editorPrefix)) {
-            throw new IOException("Project directory is outside the Winlator IDE workspace");
+    private void copyFileIfChanged(File source, File destination) throws IOException {
+        if (destination.isFile() &&
+            destination.length() == source.length() &&
+            Math.abs(destination.lastModified() - source.lastModified()) <= TIMESTAMP_TOLERANCE_MS) {
+            return;
         }
-        writeCommandFiles(projectRoot, editorRoot, activeFile, runMode,
-            project.getEntryPointFile());
-        boolean isPowerShell = activeFile != null &&
-            activeFile.getName().toLowerCase(Locale.ROOT).endsWith(".ps1");
-        ProcessExecutionHandle.GuestRole guestRole = isPowerShell
-            ? ProcessExecutionHandle.GuestRole.POWERSHELL_SCRIPT
-            : ProcessExecutionHandle.GuestRole.BATCH_SCRIPT;
-        String executable = isPowerShell ? "powershell.exe" : "cmd.exe";
-        return new BuildPreparationResult(
-            null, false, runMode, guestRole, executable, executable, getExecutionArtifacts());
-    }
-
-    public void ensureBuildScript() throws IOException {
-        String root = windowsEditorDirectory;
-        String script = "@echo off\r\n" +
-            "title Winlator IDE - TDM-GCC 9.2.0 64-bit\r\n" +
-            "cd /d \"" + root + "\"\r\n" +
-            "set \"SOURCE_FILE=%~1\"\r\n" +
-            "set \"RUN_MODE=%~2\"\r\n" +
-            "set \"PROJECT_DIR=%~3\"\r\n" +
-            "set \"BUILD_RESULT=1\"\r\n" +
-            "set \"PROJECT_PUSHED=\"\r\n" +
-            "if \"%PROJECT_DIR%\"==\"\" set \"PROJECT_DIR=" + root + "\"\r\n" +
-            "if exist \"compile_errors.txt\" del /q \"compile_errors.txt\"\r\n" +
-            "if exist \"compile_status.txt\" del /q \"compile_status.txt\"\r\n" +
-            "if exist \"compile_log.txt\" del /q \"compile_log.txt\"\r\n" +
-            "if exist \"run_log.txt\" del /q \"run_log.txt\"\r\n" +
-            "if exist \"run_exit_code.txt\" del /q \"run_exit_code.txt\"\r\n" +
-            "if exist \"run_started.txt\" del /q \"run_started.txt\"\r\n" +
-            "if exist \"run_finished.txt\" del /q \"run_finished.txt\"\r\n" +
-            "echo [Winlator IDE] Working dir: " + root + ">\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg1: \"%~1\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg2: \"%~2\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Raw arg3: \"%~3\">>\"compile_log.txt\"\r\n" +
-            "echo [Winlator IDE] Project dir: %PROJECT_DIR%>>\"compile_log.txt\"\r\n" +
-            "echo RUNNING>\"compile_status.txt\"\r\n" +
-            "set \"COMPILER_BIN=" + root + "\\compiler\\TDM-GCC-64\\bin\\\"\r\n" +
-            "if not exist \"%COMPILER_BIN%g++.exe\" (\r\n" +
-            "    for /r \"" + root + "\\compiler\" %%F in (g++.exe) do set \"COMPILER_BIN=%%~dpF\"\r\n" +
-            ")\r\n" +
-            "set \"COMPILER_GCC=%COMPILER_BIN%gcc.exe\"\r\n" +
-            "set \"COMPILER_GXX=%COMPILER_BIN%g++.exe\"\r\n" +
-            "set \"PATH=%COMPILER_BIN%;%PATH%\"\r\n" +
-            "echo [Winlator IDE] Compiler bin: %COMPILER_BIN%>>\"compile_log.txt\"\r\n" +
-            "if \"%SOURCE_FILE%\"==\"\" (\r\n" +
-            "    echo [ERROR] No source file was specified.>>\"compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "pushd \"%PROJECT_DIR%\"\r\n" +
-            "if errorlevel 1 (\r\n" +
-            "    echo [ERROR] Project directory was not found: %PROJECT_DIR%>>\"" + root + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "set \"PROJECT_PUSHED=1\"\r\n" +
-            "if not exist \"%SOURCE_FILE%\" (\r\n" +
-            "    echo [ERROR] Source file was not found: \"%SOURCE_FILE%\">>\"" + root + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "echo [Winlator IDE] Building \"%SOURCE_FILE%\">>\"" + root + "\\compile_log.txt\"\r\n" +
-            "for %%F in (\"%SOURCE_FILE%\") do set \"EXT=%%~xF\"\r\n" +
-            "if /I \"%EXT%\"==\".bat\" goto run_batch\r\n" +
-            "if /I \"%EXT%\"==\".ps1\" goto run_powershell\r\n" +
-            "if not exist \"build\\.winlator\\compile_sources.bat\" (\r\n" +
-            "    echo [ERROR] Project build files are missing. Rebuild the project from the IDE.>>\"" + root + "\\compile_log.txt\"\r\n" +
-            "    goto compile_error\r\n" +
-            ")\r\n" +
-            "if not exist \"build\" mkdir \"build\"\r\n" +
-            "if exist \"build\\app.exe\" del /q \"build\\app.exe\"\r\n" +
-            "call \"build\\.winlator\\compile_sources.bat\"\r\n" +
-            "if errorlevel 1 goto compile_error\r\n" +
-            "\"%COMPILER_GXX%\" @build\\.winlator\\build_objects.txt @build\\.winlator\\build_linker_flags.txt -o \"build\\app.exe\" >> \"" + root + "\\compile_log.txt\" 2>&1\r\n" +
-            "if errorlevel 1 goto compile_error\r\n" +
-            "echo SUCCESS>\"" + root + "\\compile_status.txt\"\r\n" +
-            "echo [BUILD SUCCEEDED]>>\"" + root + "\\compile_log.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"build-only\" goto finish\r\n" +
-            "echo started>\"" + root + "\\run_started.txt\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"cli\" goto run_cli\r\n" +
-            "\"build\\app.exe\" > \"" + root + "\\run_log.txt\" 2>&1\r\n" +
-            "goto report_exit\r\n" +
-            "\r\n" +
-            ":run_cli\r\n" +
-            "\"build\\app.exe\" > \"" + root + "\\run_log.txt\" 2>&1\r\n" +
-            "\r\n" +
-            ":report_exit\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + root + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + root + "\\run_exit_code.txt\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":run_batch\r\n" +
-            "echo SUCCESS>\"" + root + "\\compile_status.txt\"\r\n" +
-            "if /I \"%RUN_MODE%\"==\"cli\" goto run_batch_cli\r\n" +
-            "call \"%SOURCE_FILE%\"\r\n" +
-            "goto run_batch_result\r\n" +
-            ":run_batch_cli\r\n" +
-            "call \"%SOURCE_FILE%\" > \"" + root + "\\run_log.txt\" 2>&1\r\n" +
-            ":run_batch_result\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + root + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + root + "\\run_exit_code.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":run_powershell\r\n" +
-            "echo SUCCESS>\"" + root + "\\compile_status.txt\"\r\n" +
-            "powershell -NoProfile -ExecutionPolicy Bypass -File \"%SOURCE_FILE%\" > \"" + root + "\\run_log.txt\" 2>&1\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + root + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + root + "\\run_exit_code.txt\"\r\n" +
-            "set \"BUILD_RESULT=0\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":compile_error\r\n" +
-            "echo FAILED>\"" + root + "\\compile_status.txt\"\r\n" +
-            "echo [BUILD FAILED]>>\"" + root + "\\compile_log.txt\"\r\n" +
-            "copy /y \"" + root + "\\compile_log.txt\" \"" + root + "\\compile_errors.txt\" >nul\r\n" +
-            "type \"" + root + "\\compile_log.txt\"\r\n" +
-            "set \"BUILD_RESULT=1\"\r\n" +
-            "goto finish\r\n" +
-            "\r\n" +
-            ":finish\r\n" +
-            "if exist \"" + root + "\\run_started.txt\" echo done>\"" + root + "\\run_finished.txt\"\r\n" +
-            "if defined PROJECT_PUSHED popd\r\n" +
-            "exit /b %BUILD_RESULT%\r\n";
-        writeText(new File(editorDirectory, "build_and_run.bat"), script);
+        File parent = destination.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("Unable to create destination directory: " + parent);
+        }
+        try (FileInputStream in = new FileInputStream(source);
+             FileOutputStream out = new FileOutputStream(destination)) {
+            byte[] buffer = new byte[16 * 1024];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                out.write(buffer, 0, count);
+            }
+        }
+        destination.setLastModified(source.lastModified());
     }
 
     private void writeCommandFiles(File projectRoot, File editorRoot, File activeFile,
@@ -583,13 +581,7 @@ public final class ProjectBuildManager {
         if (projectArgument.contains("%") || projectArgument.contains("\"")) {
             throw new IOException("The project path contains unsupported command characters");
         }
-
-        String launcher = "@echo off\r\n" +
-            "call \"" + windowsEditorDirectory + "\\build_and_run.bat\" \"" +
-            sourceArgument + "\" \"" + runMode + "\" \"" + projectArgument + "\"\r\n" +
-            "exit /b %errorlevel%\r\n";
-        writeText(new File(editorDirectory, "ide_run.bat"), launcher);
-        writeRunProgramScript(windowsProjectDirectory);
+        scriptGenerator.writeCommandFiles(windowsProjectDirectory, sourceArgument, runMode);
     }
 
     private ArrayList<File> collectSources(IdeProject project) throws IOException {
@@ -622,7 +614,7 @@ public final class ProjectBuildManager {
         }
     }
 
-    private void writeCompilerFlags(File file, IdeProject project, String compilerFlags) throws IOException {
+    private String buildCompilerFlagsText(IdeProject project, String compilerFlags) throws IOException {
         StringBuilder flags = new StringBuilder();
         if (!compilerFlags.trim().isEmpty()) flags.append(compilerFlags.trim()).append('\n');
         File root = project.getRootDirectory().getCanonicalFile();
@@ -631,35 +623,11 @@ public final class ProjectBuildManager {
             if (!isInside(root, directory)) {
                 throw new IOException("Include directory is outside the project: " + includeDirectory);
             }
-            flags.append("-I\n").append(responseQuote(relativePath(root, directory))).append('\n');
+            flags.append("-I\n")
+                .append(BuildScriptGenerator.responseQuote(relativePath(root, directory)))
+                .append('\n');
         }
-        writeText(file, flags.toString());
-    }
-
-    private void writeLinkerFlags(File file, String linkerFlags) throws IOException {
-        writeText(file, linkerFlags == null ? "" : linkerFlags.trim().replace('\\', '/') + "\n");
-    }
-
-    private void writeRunProgramScript(String windowsProjectDirectory) throws IOException {
-        String root = windowsEditorDirectory;
-        String script = "@echo off\r\n" +
-            "echo started>\"" + root + "\\run_started.txt\"\r\n" +
-            "cd /d \"" + windowsProjectDirectory + "\"\r\n" +
-            "if exist \"" + root + "\\run_finished.txt\" del /q \"" + root + "\\run_finished.txt\"\r\n" +
-            "if exist \"" + root + "\\run_exit_code.txt\" del /q \"" + root + "\\run_exit_code.txt\"\r\n" +
-            "if exist \"" + root + "\\run_log.txt\" del /q \"" + root + "\\run_log.txt\"\r\n" +
-            "if not exist \"build\\app.exe\" (\r\n" +
-            "    echo [ERROR] build\\app.exe was not found.>\"" + root + "\\run_log.txt\"\r\n" +
-            "    echo 1 >\"" + root + "\\run_exit_code.txt\"\r\n" +
-            "    goto finished\r\n" +
-            ")\r\n" +
-            "\"build\\app.exe\" > \"" + root + "\\run_log.txt\" 2>&1\r\n" +
-            "set \"EXIT_CODE=%errorlevel%\"\r\n" +
-            "echo Program exited with code: %EXIT_CODE%>>\"" + root + "\\run_log.txt\"\r\n" +
-            "echo %EXIT_CODE%>\"" + root + "\\run_exit_code.txt\"\r\n" +
-            ":finished\r\n" +
-            "echo done>\"" + root + "\\run_finished.txt\"\r\n";
-        writeText(new File(editorDirectory, "run_program.bat"), script);
+        return flags.toString();
     }
 
     private String toWindowsProjectDirectory(File editorRoot, File projectRoot) throws IOException {
@@ -690,6 +658,12 @@ public final class ProjectBuildManager {
             name.endsWith(".cxx") || name.endsWith(".c");
     }
 
+    private boolean isHeaderFile(File file) {
+        String name = file.getName().toLowerCase(Locale.ROOT);
+        return name.endsWith(".h") || name.endsWith(".hpp") ||
+            name.endsWith(".hh") || name.endsWith(".hxx");
+    }
+
     private boolean isIgnoredDirectory(String name) {
         String lowerName = name.toLowerCase(Locale.ROOT);
         return lowerName.equals(".git") || lowerName.equals(".vs") ||
@@ -708,11 +682,15 @@ public final class ProjectBuildManager {
         return path.replace('/', '\\');
     }
 
-    private String responseQuote(String argument) {
-        if (argument.indexOf(' ') < 0 && argument.indexOf('\t') < 0 && argument.indexOf('"') < 0) {
-            return argument;
+    private boolean deleteRecursively(File node) {
+        if (node == null || !node.exists()) return true;
+        if (node.isDirectory()) {
+            File[] children = node.listFiles();
+            if (children != null) {
+                for (File child : children) if (!deleteRecursively(child)) return false;
+            }
         }
-        return "\"" + argument.replace("\"", "\\\"") + "\"";
+        return node.delete();
     }
 
     private static String readText(File file) throws IOException {
@@ -724,16 +702,5 @@ public final class ProjectBuildManager {
             while ((count = reader.read(buffer)) != -1) text.append(buffer, 0, count);
         }
         return text.toString();
-    }
-
-    private void writeText(File file, String text) throws IOException {
-        File parent = file.getParentFile();
-        if (!parent.isDirectory() && !parent.mkdirs()) {
-            throw new IOException("Unable to create directory: " + parent);
-        }
-        try (OutputStreamWriter writer = new OutputStreamWriter(
-            new FileOutputStream(file), StandardCharsets.UTF_8)) {
-            writer.write(text);
-        }
     }
 }

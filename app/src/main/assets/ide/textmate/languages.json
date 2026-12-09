@@ -11,6 +11,24 @@
       "name": "cpp",
       "scopeName": "source.cpp",
       "languageConfiguration": "ide/textmate/language-configuration.json"
+    },
+    {
+      "grammar": "ide/textmate/bat.tmLanguage.json",
+      "name": "batchfile",
+      "scopeName": "source.batchfile",
+      "languageConfiguration": "ide/textmate/language-configuration.json"
+    },
+    {
+      "grammar": "ide/textmate/json.tmLanguage.json",
+      "name": "json",
+      "scopeName": "source.json",
+      "languageConfiguration": "ide/textmate/language-configuration.json"
+    },
+    {
+      "grammar": "ide/textmate/markdown.tmLanguage.json",
+      "name": "markdown",
+      "scopeName": "text.html.markdown",
+      "languageConfiguration": "ide/textmate/text-configuration.json"
     }
   ]
 }

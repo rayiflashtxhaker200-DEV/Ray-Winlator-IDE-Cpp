@@ -96,7 +96,7 @@ public final class ProjectTreeAdapter extends RecyclerView.Adapter<ProjectTreeAd
     private boolean isIgnoredDirectory(String name) {
         String lowerName = name.toLowerCase(Locale.ROOT);
         return lowerName.equals(".git") || lowerName.equals(".vs") ||
-            lowerName.equals(".idea") || lowerName.equals("build") ||
+            lowerName.equals(".idea") || lowerName.equals(".winlator") ||
             lowerName.equals("compiler") || lowerName.equals("projects") ||
             lowerName.startsWith(".import-") || lowerName.startsWith("cmake-build-");
     }

@@ -388,11 +388,23 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         if (completionFilePath == null || completionFilePath.isEmpty()) return;
 
         File completionFile = new File(completionFilePath);
+        File parentDir = completionFile.getParentFile();
+        File compileStatusFile = parentDir != null ? new File(parentDir, "compile_status.txt") : null;
         editorRunCompletionCheck = new Runnable() {
             @Override
             public void run() {
                 if (isFinishing() || isDestroyed() || exitStarted.get()) return;
-                if (completionFile.isFile()) {
+                boolean completed = completionFile.isFile();
+                if (!completed && compileStatusFile != null && compileStatusFile.isFile()) {
+                    String status = FileUtils.readString(compileStatusFile);
+                    if (status != null) {
+                        String trimmed = status.trim();
+                        if ("FAILED".equalsIgnoreCase(trimmed) || "CANCELLED".equalsIgnoreCase(trimmed)) {
+                            completed = true;
+                        }
+                    }
+                }
+                if (completed) {
                     editorRunCompletionCheck = null;
                     exit();
                 }

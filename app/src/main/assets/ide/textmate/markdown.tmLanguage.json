@@ -1,0 +1,50 @@
+{
+  "name": "Markdown",
+  "scopeName": "text.html.markdown",
+  "patterns": [
+    { "include": "#fenced_code" },
+    { "include": "#headings" },
+    { "include": "#blockquote" },
+    { "include": "#inline_code" },
+    { "include": "#links" },
+    { "include": "#emphasis" },
+    { "include": "#lists" }
+  ],
+  "repository": {
+    "fenced_code": {
+      "patterns": [
+        { "name": "string.markdown", "begin": "^\\s*```.*$", "end": "^\\s*```\\s*$" }
+      ]
+    },
+    "headings": {
+      "patterns": [
+        { "name": "entity.name.type.markdown", "match": "^\\s*#{1,6}\\s+.*$" }
+      ]
+    },
+    "blockquote": {
+      "patterns": [
+        { "name": "comment.markdown", "match": "^\\s*>.*$" }
+      ]
+    },
+    "inline_code": {
+      "patterns": [
+        { "name": "string.markdown", "match": "`[^`]+`" }
+      ]
+    },
+    "links": {
+      "patterns": [
+        { "name": "entity.name.function.markdown", "match": "\\[[^\\]]+\\]\\([^)]+\\)" }
+      ]
+    },
+    "emphasis": {
+      "patterns": [
+        { "name": "keyword.markdown", "match": "\\*\\*[^*]+\\*\\*|__[^_]+__" }
+      ]
+    },
+    "lists": {
+      "patterns": [
+        { "name": "constant.numeric.markdown", "match": "^\\s*(?:[-*+]|\\d+\\.)\\s+" }
+      ]
+    }
+  }
+}

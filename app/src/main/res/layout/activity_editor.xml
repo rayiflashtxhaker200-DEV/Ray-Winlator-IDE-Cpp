@@ -175,6 +175,30 @@
                     android:text="@string/editor_toolbar_build"
                     android:tooltipText="@string/editor_toolbar_build" />
 
+                <Button
+                    android:id="@+id/BTCleanBuild"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_ide_clean"
+                    android:drawablePadding="4dp"
+                    android:minWidth="66dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_toolbar_clean"
+                    android:tooltipText="@string/editor_clean_build" />
+
+                <Button
+                    android:id="@+id/BTSearch"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_ide_search"
+                    android:drawablePadding="4dp"
+                    android:minWidth="56dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_toolbar_find"
+                    android:tooltipText="@string/editor_toolbar_find" />
+
                 <Spinner
                     android:id="@+id/SFileType"
                     style="@style/IdeSpinner"
@@ -272,6 +296,94 @@
             android:textColor="@color/rgev_text_muted"
             android:textSize="10sp" />
 
+        <LinearLayout
+            android:id="@+id/LLFindReplaceBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_rgev_panel"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/ETFind"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:hint="@string/editor_find_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:singleLine="true"
+                    android:textColor="@color/rgev_text_primary"
+                    android:textColorHint="@color/rgev_text_secondary"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/BTFindPrev"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="36dp"
+                    android:text="↑" />
+
+                <Button
+                    android:id="@+id/BTFindNext"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="36dp"
+                    android:text="↓" />
+
+                <Button
+                    android:id="@+id/BTCloseFind"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="36dp"
+                    android:text="×" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/ETReplace"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:hint="@string/editor_replace_hint"
+                    android:inputType="text"
+                    android:singleLine="true"
+                    android:textColor="@color/rgev_text_primary"
+                    android:textColorHint="@color/rgev_text_secondary"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/BTReplaceOne"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="56dp"
+                    android:text="@string/editor_replace_one"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/BTReplaceAll"
+                    style="@style/IdeButton"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="44dp"
+                    android:text="@string/editor_replace_all"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
         <ProgressBar
             android:id="@+id/PBSystem"
             style="?android:attr/progressBarStyleHorizontal"
@@ -325,28 +437,52 @@
             android:padding="6dp"
             android:visibility="gone">
 
-            <LinearLayout
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="34dp"
-                android:orientation="horizontal">
+                android:scrollbars="none">
 
-                <Button
-                    android:id="@+id/BTOutputLog"
-                    style="@style/IdeButton"
-                    android:text="@string/editor_build_output" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/BTOutputPaths"
-                    style="@style/IdeButton"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/editor_program_output" />
+                    <Button
+                        android:id="@+id/BTOutputLog"
+                        style="@style/IdeButton"
+                        android:text="@string/editor_build_output" />
 
-                <Button
-                    android:id="@+id/BTOutputSettings"
-                    style="@style/IdeButton"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/editor_project_settings" />
-            </LinearLayout>
+                    <Button
+                        android:id="@+id/BTOutputPaths"
+                        style="@style/IdeButton"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/editor_program_output" />
+
+                    <Button
+                        android:id="@+id/BTOutputSettings"
+                        style="@style/IdeButton"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/editor_project_settings" />
+
+                    <Button
+                        android:id="@+id/BTErrorsOnly"
+                        style="@style/IdeButton"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/editor_errors_only" />
+
+                    <Button
+                        android:id="@+id/BTCopyOutput"
+                        style="@style/IdeButton"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/editor_copy_output" />
+
+                    <Button
+                        android:id="@+id/BTClearOutput"
+                        style="@style/IdeButton"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/editor_clear_output" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <ScrollView
                 android:id="@+id/SVOutputLog"
@@ -470,6 +606,25 @@
                         android:inputType="textMultiLine"
                         android:minLines="2"
                         android:textColor="@color/rgev_text_primary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/editor_build_timeout_seconds"
+                        android:textColor="@color/rgev_text_secondary"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/ETBuildTimeoutSeconds"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="180"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/rgev_text_primary"
+                        android:textColorHint="@color/rgev_text_secondary"
                         android:textSize="12sp" />
 
                     <Button
@@ -604,18 +759,22 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
-                    <Button
-                android:id="@+id/BTExportZip"
-                style="@style/IdeButton"
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/ide_pill_outlined"
-                android:drawableStart="@drawable/ic_ide_import_zip"
-                android:drawablePadding="6dp"
-                android:text="Export ZIP"
-                android:textColor="@color/ide_text_primary"
-                android:textSize="12sp" />
+        <Button
+            android:id="@+id/BTExportZip"
+            style="@style/IdeButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/ide_pill_outlined"
+            android:drawableStart="@drawable/ic_ide_export_zip"
+            android:drawablePadding="6dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/editor_export_zip"
+            android:textColor="@color/ide_text_primary"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"

@@ -4,7 +4,7 @@
     <string name="brand_subtitle">Container &amp; Wine Manager</string>
     <string name="back_to_cpp_editor">Back to C++ Editor</string>
     <string name="project_repository">Project repository on GitHub</string>
-    <string name="about_app_version">Beta 0.0.2 (Android ARM64)</string>
+    <string name="about_app_version">Beta 0.0.4 (Android ARM64)</string>
     <string name="editor_title">Winlator Code Editor</string>
     <string name="editor_file_name">File name (without extension)</string>
     <string name="editor_file_type">File type</string>
@@ -90,6 +90,44 @@
     <string name="editor_execution_cli">Console / CLI</string>
     <string name="editor_file_saved">Saved</string>
     <string name="editor_default_source">#include &lt;iostream&gt;\n\nint main() {\n    std::cout &lt;&lt; \"Hello from Winlator IDE!\" &lt;&lt; std::endl;\n    return 0;\n}\n</string>
+    <string name="editor_raylib_default_source">#include \"raylib.h\"\n\nint main() {\n    InitWindow(800, 450, \"Winlator IDE - Raylib\");\n    SetTargetFPS(60);\n    while (!WindowShouldClose()) {\n        BeginDrawing();\n        ClearBackground(RAYWHITE);\n        DrawText(\"Hello from Raylib in Winlator IDE!\", 160, 200, 22, DARKGRAY);\n        EndDrawing();\n    }\n    CloseWindow();\n    return 0;\n}\n</string>
+    <string name="editor_win32_default_source">#include &lt;windows.h&gt;\n\nLRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {\n    if (uMsg == WM_DESTROY) {\n        PostQuitMessage(0);\n        return 0;\n    }\n    return DefWindowProcW(hwnd, uMsg, wParam, lParam);\n}\n\nint WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {\n    const wchar_t CLASS_NAME[] = L\"WinlatorIdeWindow\";\n    WNDCLASSW wc = {};\n    wc.lpfnWndProc = WindowProc;\n    wc.hInstance = hInstance;\n    wc.lpszClassName = CLASS_NAME;\n    RegisterClassW(&amp;wc);\n    HWND hwnd = CreateWindowExW(0, CLASS_NAME, L\"Winlator IDE Win32\", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 640, 480, NULL, NULL, hInstance, NULL);\n    if (!hwnd) return 1;\n    ShowWindow(hwnd, nCmdShow);\n    MSG msg = {};\n    while (GetMessageW(&amp;msg, NULL, 0, 0) &gt; 0) {\n        TranslateMessage(&amp;msg);\n        DispatchMessageW(&amp;msg);\n    }\n    return 0;\n}\n</string>
+    <string name="editor_toolbar_stop">STOP</string>
+    <string name="editor_toolbar_unlock">UNLOCK</string>
+    <string name="editor_toolbar_clean">CLEAN</string>
+    <string name="editor_toolbar_find">Find</string>
+    <string name="editor_export_zip">Export ZIP</string>
+    <string name="editor_exporting_zip">Exporting project ZIP...</string>
+    <string name="editor_export_zip_failed">Could not export ZIP</string>
+    <string name="editor_export_zip_success">Project exported successfully</string>
+    <string name="editor_clean_build">Clean Build</string>
+    <string name="editor_clean_build_success">Build cache cleaned</string>
+    <string name="editor_clean_build_failed">Could not clean build directory</string>
+    <string name="editor_new_folder">New folder</string>
+    <string name="editor_folder_name_prompt">Folder name</string>
+    <string name="editor_folder_created">Folder created</string>
+    <string name="editor_folder_create_failed">Could not create folder</string>
+    <string name="editor_close_tab">Close</string>
+    <string name="editor_close_other_tabs">Close other tabs</string>
+    <string name="editor_save_all">Save all</string>
+    <string name="editor_copy_output">Copy</string>
+    <string name="editor_clear_output">Clear</string>
+    <string name="editor_errors_only">Errors</string>
+    <string name="editor_output_copied">Output copied to clipboard</string>
+    <string name="editor_find_hint">Find...</string>
+    <string name="editor_replace_hint">Replace...</string>
+    <string name="editor_replace_one">Replace</string>
+    <string name="editor_replace_all">All</string>
+    <string name="editor_default_container_hint">Create default container on Run</string>
+    <string name="editor_cancel_run">Cancel Run</string>
+    <string name="editor_release_lock">Release Lock</string>
+    <string name="editor_execution_lock_title">Execution Lock Recovery</string>
+    <string name="editor_execution_busy_title">Operation In Progress</string>
+    <string name="editor_execution_recovery_footer">PRoot/XServer will remain untouched.</string>
+    <string name="editor_rename_project">Rename project</string>
+    <string name="editor_delete_project">Delete project</string>
+    <string name="editor_confirm_delete_project">Delete project %1$s and all its files?</string>
+    <string name="editor_workspace_cannot_delete">The root workspace cannot be deleted or renamed</string>
     <string name="run">Run</string>
     <string name="edit">Edit</string>
     <string name="remove">Remove</string>
@@ -314,4 +352,6 @@
     <string name="msg_warning_install_wine">Warning: Installing a new version of Wine is recommended for testing purposes only.</string>
     <string name="startup_selection">Startup Selection</string>
     <string name="wine_debug_channel">Wine Debug Channel</string>
+    <string name="editor_build_timeout_seconds">Build timeout (seconds, 0 = unlimited)</string>
+    <string name="editor_build_running_existing">Running existing build (build/app.exe). Use Build to recompile.</string>
 </resources>

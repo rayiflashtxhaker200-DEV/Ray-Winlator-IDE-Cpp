@@ -189,21 +189,28 @@ public final class BuildExecutionCoordinator {
         final boolean buildOnly;
         final boolean nativeBuild;
         final String runMode;
+        final long buildTimeoutMs;
         ProjectBuildManager.BuildPreparationResult preparation;
         ProcessExecutionHandle handle;
         long phaseEnteredAtMs;
+        long lastBuildActivityAtMs;
+        long lastCompileLogLength = -1L;
+        long lastCompileLogModifiedMs = 0L;
         long hostReturnedAtMs;
         boolean containerLaunched;
         boolean hostReturned;
 
         ActiveSession(String sessionId, int containerId, boolean buildOnly,
-                      boolean nativeBuild, String runMode) {
+                      boolean nativeBuild, String runMode, long buildTimeoutMs) {
             this.sessionId = sessionId;
             this.containerId = containerId;
             this.buildOnly = buildOnly;
             this.nativeBuild = nativeBuild;
             this.runMode = runMode;
-            this.phaseEnteredAtMs = System.currentTimeMillis();
+            this.buildTimeoutMs = buildTimeoutMs;
+            long now = System.currentTimeMillis();
+            this.phaseEnteredAtMs = now;
+            this.lastBuildActivityAtMs = now;
         }
     }
 
@@ -304,6 +311,13 @@ public final class BuildExecutionCoordinator {
      */
     public AcquisitionResult beginPreparing(int containerId, boolean buildOnly,
                                             boolean nativeBuild, String runMode) {
+        return beginPreparing(containerId, buildOnly, nativeBuild, runMode, config.getBuildTimeoutMs());
+    }
+
+    public AcquisitionResult beginPreparing(int containerId, boolean buildOnly,
+                                            boolean nativeBuild, String runMode,
+                                            long buildTimeoutMs) {
+        long resolvedBuildTimeoutMs = buildTimeoutMs < 0 ? config.getBuildTimeoutMs() : buildTimeoutMs;
         ExecutionSnapshot snapshotToNotify = null;
         AcquisitionResult result;
         synchronized (stateLock) {
@@ -319,7 +333,7 @@ public final class BuildExecutionCoordinator {
                 resetToIdleLocked("Ready");
             }
             String sessionId = UUID.randomUUID().toString();
-            activeSession = new ActiveSession(sessionId, containerId, buildOnly, nativeBuild, runMode);
+            activeSession = new ActiveSession(sessionId, containerId, buildOnly, nativeBuild, runMode, resolvedBuildTimeoutMs);
             transitionLocked(State.PREPARING, "Preparing project build");
             snapshotToNotify = buildSnapshotLocked();
             result = new AcquisitionResult(AcquisitionResult.Status.ACQUIRED, snapshotToNotify);
@@ -394,6 +408,9 @@ public final class BuildExecutionCoordinator {
         synchronized (stateLock) {
             if (!state.isActive() || activeSession == null) {
                 return outcome;
+            }
+            if (activeSession != null && activeSession.preparation != null) {
+                activeSession.preparation.getArtifacts().writeCancelFlag();
             }
             if (activeSession.handle != null) {
                 outcome = activeSession.handle.requestCancellation();
@@ -507,7 +524,7 @@ public final class BuildExecutionCoordinator {
             return null;
         }
 
-        ProjectBuildManager.ExecutionMarkers markers;
+        IdeExecutionArtifacts.ExecutionMarkers markers;
         try {
             markers = activeSession.preparation.getArtifacts().readMarkers();
         }
@@ -525,8 +542,11 @@ public final class BuildExecutionCoordinator {
         return reconcileCancelRequestedLocked(markers, nowMs);
     }
 
-    private ExecutionSnapshot reconcileBuildingLocked(ProjectBuildManager.ExecutionMarkers markers,
+    private ExecutionSnapshot reconcileBuildingLocked(IdeExecutionArtifacts.ExecutionMarkers markers,
                                                       long nowMs) {
+        if (markers.isCompileCancelled()) {
+            return finishSessionLocked(State.FAILED, "Build cancelled safely");
+        }
         if (markers.isCompileFailed()) {
             return finishSessionLocked(State.FAILED, "Build failed (see compile_log.txt)");
         }
@@ -545,8 +565,20 @@ public final class BuildExecutionCoordinator {
             return immediateRunResult != null ? immediateRunResult : buildSnapshotLocked();
         }
 
-        long elapsedBuilding = nowMs - activeSession.phaseEnteredAtMs;
-        if (elapsedBuilding >= config.getBuildTimeoutMs()) {
+        java.io.File compileLog = activeSession.preparation.getArtifacts().getCompileLogFile();
+        if (compileLog != null && compileLog.isFile()) {
+            long len = compileLog.length();
+            long mod = compileLog.lastModified();
+            if (len != activeSession.lastCompileLogLength || mod > activeSession.lastCompileLogModifiedMs) {
+                activeSession.lastCompileLogLength = len;
+                activeSession.lastCompileLogModifiedMs = mod;
+                activeSession.lastBuildActivityAtMs = nowMs;
+            }
+        }
+
+        long effectiveTimeout = activeSession.buildTimeoutMs;
+        long idleBuilding = nowMs - activeSession.lastBuildActivityAtMs;
+        if (effectiveTimeout > 0 && idleBuilding >= effectiveTimeout) {
             return finishSessionLocked(State.UNKNOWN,
                 "Build watchdog timed out waiting for compile_status.txt");
         }
@@ -559,7 +591,7 @@ public final class BuildExecutionCoordinator {
         return null;
     }
 
-    private ExecutionSnapshot reconcileRunningLocked(ProjectBuildManager.ExecutionMarkers markers,
+    private ExecutionSnapshot reconcileRunningLocked(IdeExecutionArtifacts.ExecutionMarkers markers,
                                                      long nowMs) {
         if (!activeSession.nativeBuild) {
             if (!markers.getRunExitCodeText().isEmpty()) {
@@ -598,9 +630,12 @@ public final class BuildExecutionCoordinator {
     }
 
     private ExecutionSnapshot reconcileCancelRequestedLocked(
-        ProjectBuildManager.ExecutionMarkers markers,
+        IdeExecutionArtifacts.ExecutionMarkers markers,
         long nowMs
     ) {
+        if (markers.isCompileCancelled()) {
+            return finishSessionLocked(State.FAILED, "Build/run cancelled safely");
+        }
         if (activeSession.buildOnly) {
             if (markers.isCompileFailed()) {
                 return finishSessionLocked(State.FAILED, "Build failed after cancellation request");

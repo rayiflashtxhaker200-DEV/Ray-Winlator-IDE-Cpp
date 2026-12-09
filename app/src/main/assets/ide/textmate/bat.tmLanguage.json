@@ -1,0 +1,51 @@
+{
+  "name": "Windows Batch",
+  "scopeName": "source.batchfile",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#labels" },
+    { "include": "#strings" },
+    { "include": "#variables" },
+    { "include": "#keywords" },
+    { "include": "#numbers" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.rem.batchfile", "match": "(?i)^\\s*(?:@?rem\\b|::).*$" }
+      ]
+    },
+    "labels": {
+      "patterns": [
+        { "name": "entity.name.function.batchfile", "match": "^\\s*:[A-Za-z0-9_.-]+.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.batchfile",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "meta.preprocessor.batchfile", "match": "%[~A-Za-z0-9_*]+%|%%~?[A-Za-z0-9_]+" }
+          ]
+        }
+      ]
+    },
+    "variables": {
+      "patterns": [
+        { "name": "meta.preprocessor.batchfile", "match": "%[~A-Za-z0-9_*]+%|%%~?[A-Za-z0-9_]+|![A-Za-z0-9_]+!" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "name": "keyword.control.batchfile", "match": "(?i)\\b(echo|off|on|if|else|exist|not|defined|errorlevel|for|in|do|goto|call|exit|set|setlocal|endlocal|cd|pushd|popd|mkdir|md|rmdir|rd|del|erase|copy|xcopy|robocopy|move|ren|rename|type|pause|title|cls|start|nul)\\b" }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.batchfile", "match": "\\b[0-9]+\\b" }
+      ]
+    }
+  }
+}
